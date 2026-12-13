@@ -23,6 +23,22 @@ pub trait ProjectDirectory {
     fn entries(&self) -> Result<Vec<DirectoryEntry>, DirectoryUnavailable>;
 }
 
+/// An exported list held in memory, such as the bytes of a directory file already read.
+impl ProjectDirectory for Vec<DirectoryEntry> {
+    fn entries(&self) -> Result<Vec<DirectoryEntry>, DirectoryUnavailable> {
+        Ok(self.clone())
+    }
+}
+
+/// Parse an exported directory file: a JSON array, unknown fields refused. A directory that lists one
+/// repository under two projects is refused here, so no caller can hold a contradictory one.
+pub fn parse(bytes: &[u8]) -> Result<Vec<DirectoryEntry>, DirectoryUnavailable> {
+    let entries: Vec<DirectoryEntry> =
+        serde_json::from_slice(bytes).map_err(|e| DirectoryUnavailable(format!("parse: {e}")))?;
+    assign(&entries, &[])?;
+    Ok(entries)
+}
+
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum Assignment {
