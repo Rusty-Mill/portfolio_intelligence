@@ -26,6 +26,7 @@ pub mod overlap;
 pub mod planning_preview;
 pub mod priorities_report;
 pub mod priority_report;
+pub mod project_directory;
 pub mod publication;
 pub mod publish_coordinator;
 pub mod recommendation;
