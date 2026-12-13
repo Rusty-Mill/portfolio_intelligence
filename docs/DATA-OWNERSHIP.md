@@ -50,7 +50,7 @@ Nothing changes (D144). The sync config (`allowed_owners`, `organizations`, `pub
 
 ## 5. Build slices
 
-Status (D161, D162): slice 1 is built fixture-only: the `ProjectDirectory` port (`portfolio-app`), a file-export adapter (`portfolio-adapters`) and `assign`, which marks a repo the directory does not list `unassigned`. No live transport, token or live run. Slice 2 (registry build and workbench using the port) waits on Q51 (the `unassigned` bundle field is a contract question, D21); until then D144 stands.
+Status (D161-D164): slices 1 and 2 are built on fixtures. The `ProjectDirectory` port (`portfolio-app`), a file-export adapter (`portfolio-adapters`) and `assign` mark a repo the directory does not list `unassigned`. The workbench reads an optional `directory` source and emits `unassigned` (contracts/v2/WORKBENCH.md). No live transport, token or live run; that is Q47a.
 
 1. `ProjectDirectory` port in the app crate (read-only, no copy kept as authority). A fixture implementation serves tests only until a live transport is approved (Q-B). Add `unassigned` to registry and workbench views.
 2. Registry build takes the repo list from the port; sync keeps evidence only.

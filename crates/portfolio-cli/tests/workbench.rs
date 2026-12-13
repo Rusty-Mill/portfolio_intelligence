@@ -1719,3 +1719,76 @@ fn the_loopback_server_is_read_only_checks_host_and_origin_and_rereads_the_polic
     let _ = second.wait();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_board_directory_marks_visible_repositories_it_does_not_list_unassigned() {
+    let dir = std::env::temp_dir().join(format!("wb-dir-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (db, sources) = publish(&dir, true);
+    let page_for = |name: &str, body: Value, grant: &[SourceRef]| {
+        put(&dir, &format!("{name}.json"), &body);
+        let m = manifest(
+            &dir,
+            name,
+            json!([{"id": "board", "label": "Board </script><b>", "kind": "directory", "path": format!("{name}.json")}]),
+        );
+        build_with(&dir, &db, grant, name, Some(&m))
+    };
+    let listed = json!([
+        {"project": "alpha", "repositories": ["O/R1", "o/board-only"]},
+        {"project": "only-for-hidden", "repositories": ["o/r2"]}
+    ]);
+    let (o, page) = page_for("a", listed.clone(), &sources);
+    assert_eq!(
+        o.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    let u = &bundle(&page)["unassigned"];
+    assert_eq!(u["source"], "board");
+    assert_eq!(
+        u["repositories"],
+        json!([
+            {"repository": "o/r1", "state": "assigned", "project": "alpha"},
+            {"repository": "o/r2", "state": "assigned", "project": "only-for-hidden"}
+        ])
+    );
+    assert!(
+        !page.contains("board-only"),
+        "the board's own list is not copied"
+    );
+    assert!(!page.contains("</script><b>"));
+    // A repository the board does not list is unassigned, never assigned by PI.
+    let (_, page) = page_for(
+        "b",
+        json!([{"project": "alpha", "repositories": ["o/r1"]}]),
+        &sources,
+    );
+    assert_eq!(
+        bundle(&page)["unassigned"]["repositories"][1],
+        json!({"repository": "o/r2", "state": "unassigned"})
+    );
+    // A repository outside the registry grant leaves no trace (D43), nor does its project.
+    let (_, page) = page_for("c", listed, &without_repo_two(&sources));
+    assert!(!page.contains("o/r2") && !page.contains("only-for-hidden"));
+    // No directory source: null, never "everything unassigned". Default behaviour is unchanged.
+    let (_, plain) = build(&dir, &db, &sources, "none");
+    assert!(bundle(&plain)["unassigned"].is_null());
+    // A contradictory, malformed or unknown-field directory is refused with no page.
+    for (n, body) in [
+        (
+            "x1",
+            json!([{"project": "a", "repositories": ["o/r1"]}, {"project": "b", "repositories": ["o/r1"]}]),
+        ),
+        ("x2", json!({"not": "an array"})),
+        (
+            "x3",
+            json!([{"project": "a", "repositories": [], "extra": 1}]),
+        ),
+    ] {
+        let (o, page) = page_for(n, body, &sources);
+        assert_ne!(o.status.code(), Some(0), "{n}");
+        assert!(page.is_empty(), "{n}");
+    }
+}

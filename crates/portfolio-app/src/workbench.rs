@@ -7,6 +7,7 @@ use crate::continuity::from_links;
 use crate::evidence_read::{EvidenceListing, ScopeRefs};
 use crate::knowledge_candidates::KnownEntity;
 use crate::knowledge_read::{KnowledgeListing, MemoryListing, ScopeListing};
+use crate::project_directory::{self, DirectoryEntry};
 use crate::publication::repository_entity_id;
 use crate::registry::{DecisionAuthority, RegistryAccess, RegistryModel};
 use crate::registry_query as rq;
@@ -74,6 +75,7 @@ pub struct LoadedSource {
     handoff: Option<Vec<Json>>,
     evidence: Option<Vec<ScopeRefs>>,
     priorities: Option<crate::priorities_report::Input>,
+    directory: Option<Vec<DirectoryEntry>>,
 }
 
 /// The reviewed scope lists of the read policy (D113). Knowledge and memory sources are cut to
@@ -143,6 +145,12 @@ pub fn sources_from_manifest(
                 }
                 handoff_source(&e, handoff(&e.path)?)
             }
+            "directory" => {
+                if out.iter().any(|s| s.directory.is_some()) {
+                    return Err("sources manifest names more than one directory source".into());
+                }
+                directory_source(&e, &read(&e.path)?)?
+            }
             "priorities" => {
                 if out.iter().any(|s| s.priorities.is_some()) {
                     return Err("sources manifest names more than one priorities source".into());
@@ -191,6 +199,45 @@ pub fn sources_from_manifest(
     Ok(out)
 }
 
+/// The board's project and repository list as an exported file (#1718, D161). Parsed and checked here;
+/// it is only read against the repositories the registry grant can see when the page is built. Its own
+/// freshness is unknown, so `observed_at` is null. A contradictory or unreadable file is refused.
+fn directory_source(e: &Entry, bytes: &[u8]) -> Result<LoadedSource> {
+    let entries = project_directory::parse(bytes)
+        .map_err(|err| format!("source {:?} is not a project directory: {}", e.id, err.0))?;
+    Ok(LoadedSource {
+        status: SourceStatus {
+            id: e.id.clone(),
+            label: e.label.clone(),
+            kind: e.kind.clone(),
+            observed_at: None,
+            cutoff: None,
+            state: SourceState::Complete,
+            gaps: Vec::new(),
+        },
+        derived: None,
+        knowledge: None,
+        memories: None,
+        handoff: None,
+        evidence: None,
+        priorities: None,
+        directory: Some(entries),
+    })
+}
+
+/// Which visible repositories the board directory places, and which it does not (#1718, D161).
+/// Only repositories the registry grant can see are listed, so a hidden one leaves no trace (D43), and
+/// the board's own list is never copied: a board repo PI does not see is not shown. `null` means no
+/// directory source was named, never "everything unassigned".
+fn unassigned(extra: &[LoadedSource], repositories: &[String]) -> Result<Json> {
+    let Some(s) = extra.iter().find(|s| s.directory.is_some()) else {
+        return Ok(Json::Null);
+    };
+    let entries = s.directory.clone().unwrap_or_default();
+    let rows = project_directory::assign(&entries, repositories).map_err(|e| e.0)?;
+    Ok(json!({"source": s.status.id, "repositories": rows}))
+}
+
 /// The operator's priorities input (U7, D126). Parsed and checked here; it is cut to the registry grant
 /// and ranked only when the page is built, so a subject the caller cannot see moves nothing.
 fn priorities_source(e: &Entry, bytes: &[u8]) -> Result<LoadedSource> {
@@ -212,6 +259,7 @@ fn priorities_source(e: &Entry, bytes: &[u8]) -> Result<LoadedSource> {
         handoff: None,
         evidence: None,
         priorities: Some(input),
+        directory: None,
     })
 }
 
@@ -264,6 +312,7 @@ fn evidence_source(e: &Entry, bytes: &[u8], grants: &ScopeGrants) -> Result<Opti
         handoff: None,
         evidence: Some(scopes),
         priorities: None,
+        directory: None,
     }))
 }
 
@@ -338,6 +387,7 @@ fn granted_source(e: &Entry, bytes: &[u8], grants: &ScopeGrants) -> Result<Optio
         handoff: None,
         evidence: None,
         priorities: None,
+        directory: None,
     }))
 }
 
@@ -372,6 +422,7 @@ fn handoff_source(e: &Entry, records: Vec<Json>) -> LoadedSource {
         handoff: Some(records),
         evidence: None,
         priorities: None,
+        directory: None,
     }
 }
 
@@ -425,6 +476,7 @@ fn derived_source(
         handoff: None,
         evidence: None,
         priorities: None,
+        directory: None,
     })
 }
 
@@ -570,6 +622,14 @@ pub fn bundle(
         .collect();
     out["resume"] = resume(d, &known, &project_ids, &visible, extra_sources)?;
     out["proposals"] = proposals(extra_sources);
+    let mut repo_names: Vec<String> = view
+        .entities
+        .iter()
+        .filter(|e| e.kind == EntityKind::Repository)
+        .map(|e| e.label.clone())
+        .collect();
+    repo_names.sort();
+    out["unassigned"] = unassigned(extra_sources, &repo_names)?;
     Ok(out)
 }
 
