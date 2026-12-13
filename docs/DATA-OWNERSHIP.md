@@ -48,7 +48,9 @@ Nothing else is stored. PI keeps no project list, no repo list, no decision text
 
 Nothing changes (D144). The sync config (`allowed_owners`, `organizations`, `public_users`, `repositories`) remains the only repo source and is labelled interim. #1716 is not yet usable: its implementation is in an open Rusty Mill PR (#2202) that is not deployed, so no board repo list exists to read. After #1716, the board list becomes the input and PI's config keys narrow to evidence scope and grants.
 
-## 5. Proposed build slices (after approval)
+## 5. Build slices
+
+Status (D161, D162): slice 1 is built fixture-only: the `ProjectDirectory` port (`portfolio-app`), a file-export adapter (`portfolio-adapters`) and `assign`, which marks a repo the directory does not list `unassigned`. No live transport, token or live run. Slice 2 (registry build and workbench using the port) waits on Q51 (the `unassigned` bundle field is a contract question, D21); until then D144 stands.
 
 1. `ProjectDirectory` port in the app crate (read-only, no copy kept as authority). A fixture implementation serves tests only until a live transport is approved (Q-B). Add `unassigned` to registry and workbench views.
 2. Registry build takes the repo list from the port; sync keeps evidence only.

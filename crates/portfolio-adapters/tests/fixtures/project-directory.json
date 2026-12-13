@@ -1,0 +1,4 @@
+[
+  {"project": "alpha", "repositories": ["Example/alpha-core", "example/alpha-ui"]},
+  {"project": "beta", "repositories": ["example/beta"]}
+]
