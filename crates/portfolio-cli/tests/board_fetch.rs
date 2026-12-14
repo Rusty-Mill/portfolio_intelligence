@@ -79,7 +79,18 @@ fn refuses_without_both_variables_or_with_a_non_https_url() {
     let curl = fake_curl(&dir, 200, BODY);
     assert!(!run(&dir, &curl, &SET[..1]).status.success());
     assert!(!run(&dir, &curl, &SET[1..]).status.success());
-    let http = [("MILL_BOARD_URL", "http://board.example.test"), SET[1]];
-    assert!(!run(&dir, &curl, &http).status.success());
+    for bad in [
+        "http://board.example.test",
+        "http://localhost:8787",
+        "http://127.0.0.1.evil.test",
+    ] {
+        let http = [("MILL_BOARD_URL", bad), SET[1]];
+        assert!(!run(&dir, &curl, &http).status.success(), "{bad}");
+    }
     assert!(!dir.join("out.json").exists());
+    // Plain http to a literal loopback address is allowed (D170).
+    let ok = [("MILL_BOARD_URL", "http://127.0.0.1:8787"), SET[1]];
+    let o = run(&dir, &curl, &ok);
+    assert!(o.status.success(), "{}", text(&o));
+    assert_eq!(std::fs::read_to_string(dir.join("out.json")).unwrap(), BODY);
 }

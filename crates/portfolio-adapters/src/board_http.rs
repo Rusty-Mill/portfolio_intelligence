@@ -1,9 +1,10 @@
 //! Mill Board project directory over HTTP (#1718, D168): one `POST <base>/api/board_projects` with
 //! the body `{}` and a bearer token, on the hardened `curl` transport (D45: https only, no redirects,
-//! bounded body and time, token only on curl's stdin). Read-only by construction: the only call is
+//! bounded body and time, token only on curl's stdin). Plain http is accepted only for a literal
+//! loopback address (`127.0.0.1`, `[::1]`; never the name `localhost`), where nothing leaves the host (D170). Read-only by construction: the only call is
 //! that one operation. Any failure is an unavailable directory, never an empty one, and no diagnostic
 //! carries the token, the URL or a response body.
-use crate::github::CurlTransport;
+use crate::github::{loopback_http, CurlTransport};
 use portfolio_app::project_directory::{
     parse, DirectoryEntry, DirectoryUnavailable, ProjectDirectory,
 };
@@ -74,16 +75,18 @@ pub struct BoardHttp<T> {
 
 impl<T: BoardTransport> BoardHttp<T> {
     /// # Errors
-    /// If `base` is not a plain `https://host[:port]` root (no userinfo, path, query or fragment).
+    /// If `base` is not `https://host[:port]` or `http://127.0.0.1[:port]` / `http://[::1][:port]`, with
+    /// no userinfo, path, query or fragment.
     pub fn new(base: &str, token: BoardToken, transport: T) -> Result<Self, DirectoryUnavailable> {
         let host = base.strip_prefix("https://").unwrap_or("");
-        let plain = !host.is_empty()
+        let https = !host.is_empty()
             && host
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b".-:[]".contains(&b));
-        if !plain {
+        let loopback = loopback_http(base) && !base["http://".len()..].contains(['/', '?', '#']);
+        if !https && !loopback {
             return Err(DirectoryUnavailable(
-                "the board URL must be https://host[:port] with no path or credentials".into(),
+                "the board URL must be https://host[:port], or http:// to 127.0.0.1 or [::1] only, with no path or credentials".into(),
             ));
         }
         Ok(Self {

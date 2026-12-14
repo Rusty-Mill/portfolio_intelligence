@@ -91,3 +91,43 @@ fn failures_are_errors_and_unsafe_values_never_reach_curl() {
         "body over the cap"
     );
 }
+
+fn proto_of(argv: &str) -> String {
+    let lines: Vec<_> = argv.lines().collect();
+    let at = lines.iter().position(|l| *l == "--proto").unwrap();
+    lines[at + 1].to_string()
+}
+
+#[test]
+fn plain_http_goes_only_to_a_literal_loopback_address_and_never_through_a_proxy() {
+    for url in [
+        "http://127.0.0.1:8787/api/board_projects",
+        "http://[::1]/api/board_projects",
+    ] {
+        let f = Fake::new(OK, 0);
+        let r = CurlTransport::with_program(f.0.join("curl")).post_empty_object(url, TOKEN, 10_000);
+        assert_eq!(r.map(|r| r.status).ok(), Some(200), "{url}");
+        let argv = f.read("argv");
+        assert_eq!(proto_of(&argv), "=http");
+        assert!(argv.lines().any(|l| l == "--noproxy") && argv.lines().any(|l| l == "*"));
+        assert!(argv.lines().any(|l| l == "--max-redirs"));
+    }
+    // https keeps the https-only policy and does not touch proxy settings.
+    let f = Fake::new(OK, 0);
+    assert_eq!(f.post(), Ok(200));
+    let argv = f.read("argv");
+    assert_eq!(proto_of(&argv), "=https");
+    assert!(!argv.contains("--noproxy"));
+    // Any other plain-http target never reaches curl.
+    for url in [
+        "http://board.example.test/api/board_projects",
+        "http://localhost:8787/api/board_projects",
+        "http://127.0.0.1.evil.test/api/board_projects",
+        "http://127.0.0.1@evil.test/api/board_projects",
+    ] {
+        let f = Fake::new(OK, 0);
+        let r = CurlTransport::with_program(f.0.join("curl")).post_empty_object(url, TOKEN, 10_000);
+        assert!(r.is_err(), "{url}");
+        assert!(!f.0.join("argv").exists(), "{url} reached curl");
+    }
+}

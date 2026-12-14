@@ -77,8 +77,34 @@ fn every_failure_is_unavailable_and_leaks_nothing() {
 
 #[test]
 fn the_url_must_be_a_plain_https_root_and_the_token_plain_text() {
+    for ok in [
+        "https://board.example.test",
+        "http://127.0.0.1",
+        "http://127.0.0.1:8787",
+        "http://[::1]",
+        "http://[::1]:8787",
+    ] {
+        let t = scripted(200, ANSWER);
+        let r = BoardHttp::new(ok, BoardToken::new(TOKEN.into()).unwrap(), &t);
+        assert!(r.is_ok(), "{ok}");
+    }
     for bad in [
         "http://board.example.test",
+        "http://localhost",
+        "http://localhost:8787",
+        "http://127.0.0.2:8787",
+        "http://127.0.0.1.evil.test",
+        "http://127.0.0.1@evil.test",
+        "http://user@127.0.0.1",
+        "http://127.0.0.1:",
+        "http://127.0.0.1:99999999",
+        "http://127.0.0.1/",
+        "http://127.0.0.1:8787/api",
+        "http://127.0.0.1?x=1",
+        "http://[::2]",
+        "http://[::1]x",
+        "http://0.0.0.0",
+        "HTTP://127.0.0.1",
         "https://",
         "https://user:pw@board.example.test",
         "https://board.example.test/api",

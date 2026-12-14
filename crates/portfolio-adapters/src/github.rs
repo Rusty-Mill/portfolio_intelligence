@@ -26,7 +26,9 @@ mod retry;
 pub use budget::Budgeted;
 pub use content::safe_branch;
 pub use incremental::sync_binding;
-pub use live::{parse_response, rfc3339, CurlTransport, SystemClock, SystemPacer, CURL_ENV};
+pub use live::{
+    loopback_http, parse_response, rfc3339, CurlTransport, SystemClock, SystemPacer, CURL_ENV,
+};
 pub use retry::{GitHubPacer, InvalidRetryPolicy, RateHeaders, RetryPolicy};
 
 const ORIGIN: &str = "https://api.github.com";
