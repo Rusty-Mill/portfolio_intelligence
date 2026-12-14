@@ -95,6 +95,32 @@ pub fn parse(bytes: &[u8]) -> Result<Vec<DirectoryEntry>, DirectoryUnavailable> 
         .collect())
 }
 
+/// The minimal board answer for these entries, in the shape `parse` reads: project names, repository
+/// names and `owner/name` slugs only, in a fixed order. Saving this instead of the board's raw bytes means
+/// nothing the board sent beyond those fields (unknown members, paths, duplicate members) is persisted.
+pub fn canonical(entries: &[DirectoryEntry]) -> Vec<u8> {
+    let mut projects = BTreeMap::new();
+    let mut flags: BTreeMap<&str, Vec<serde_json::Value>> = BTreeMap::new();
+    for e in entries {
+        let repos: BTreeMap<&str, [(); 0]> = e
+            .repositories
+            .iter()
+            .map(|r| (r.name.as_str(), []))
+            .collect();
+        projects.insert(e.project.as_str(), serde_json::json!({ "repos": repos }));
+        for r in &e.repositories {
+            if let Some(slug) = &r.slug {
+                flags
+                    .entry(e.project.as_str())
+                    .or_default()
+                    .push(serde_json::json!({"repo": r.name, "slug": slug}));
+            }
+        }
+    }
+    serde_json::to_vec(&serde_json::json!({"projects": projects, "repo_flags": flags}))
+        .unwrap_or_default()
+}
+
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum Assignment {

@@ -58,6 +58,26 @@ impl Default for CurlTransport {
     }
 }
 
+/// Whether `url` is `http://` to a literal loopback address (`127.0.0.1` or `[::1]`, optional port), the
+/// only plain-http target the board read accepts (D170). The name `localhost`, other addresses, userinfo
+/// and look-alike hosts do not match, because the check is on the whole authority.
+pub fn loopback_http(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("http://") else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let port_ok = |p: &str| {
+        !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u16>().is_ok()
+    };
+    match authority.strip_prefix("[::1]") {
+        Some(tail) => tail.strip_prefix(':').map_or(tail.is_empty(), port_ok),
+        None => match authority.strip_prefix("127.0.0.1") {
+            Some(tail) => tail.strip_prefix(':').map_or(tail.is_empty(), port_ok),
+            None => false,
+        },
+    }
+}
+
 /// A value that is safe inside a curl config quoted string.
 fn config_safe(s: &str) -> bool {
     s.bytes().all(|b| b.is_ascii_graphic() || b == b' ') && !s.contains(['"', '\\'])
@@ -69,8 +89,67 @@ impl GitHubTransport for CurlTransport {
         request: &MetadataRequest,
         credential: &GitHubCredential,
     ) -> Result<MetadataResponse, TransportError> {
-        let (url, token) = (request.url(), credential.bearer());
+        let mut headers = vec![
+            "Accept: application/vnd.github+json".to_string(),
+            format!("X-GitHub-Api-Version: {}", request.api_version()),
+        ];
+        if let Some(etag) = request.if_none_match() {
+            if !etag.bytes().all(|b| b.is_ascii_graphic()) {
+                return Err(TransportError::Failed);
+            }
+            headers.push(format!("If-None-Match: {etag}"));
+        }
+        self.exec(
+            request.url(),
+            credential.bearer(),
+            &headers,
+            "",
+            false,
+            request.max_body_bytes(),
+        )
+    }
+}
+
+impl CurlTransport {
+    /// One `POST` of the fixed body `{}` with a bearer token (the Mill Board read, D168). Same hardening
+    /// as `get`: https only (plain http only to a literal loopback address, D170), no redirects, bounded body and time, token only on curl's stdin.
+    pub fn post_empty_object(
+        &self,
+        url: &str,
+        token: &str,
+        max_body: usize,
+    ) -> Result<MetadataResponse, TransportError> {
+        let headers =
+            ["Accept: application/json", "Content-Type: application/json"].map(String::from);
+        self.exec(
+            url,
+            token,
+            &headers,
+            "request = \"POST\"\ndata = \"{}\"\n",
+            true,
+            max_body,
+        )
+    }
+
+    /// Run curl once. `extra_config` is fixed text appended to the config file curl reads from stdin.
+    /// `allow_loopback_http` lets a literal loopback `http://` URL through; otherwise only https is.
+    fn exec(
+        &self,
+        url: &str,
+        token: &str,
+        headers: &[String],
+        extra_config: &str,
+        allow_loopback_http: bool,
+        max_body: usize,
+    ) -> Result<MetadataResponse, TransportError> {
         if !config_safe(url) || !config_safe(token) {
+            return Err(TransportError::Failed);
+        }
+        let plain_loopback = loopback_http(url);
+        // Refuse before spawning: curl's own `--proto` is a second line of defence, not the first.
+        if (plain_loopback && !allow_loopback_http)
+            || (!plain_loopback && !url.starts_with("https://"))
+        {
             return Err(TransportError::Failed);
         }
         let mut command = Command::new(&self.program);
@@ -83,22 +162,20 @@ impl GitHubTransport for CurlTransport {
         // `-q` must come first: never read a user .curlrc.
         command.args(["-q", "--silent", "--show-error", "--include"]);
         command.args(["--suppress-connect-headers", "--http1.1"]);
-        command.args(["--proto", "=https", "--proto-redir", "=https"]);
-        command.args(["--max-redirs", "0"]);
+        command.args(["--proto", if plain_loopback { "=http" } else { "=https" }]);
+        command.args(["--proto-redir", "=https", "--max-redirs", "0"]);
+        // No URL globbing: `[1-2]` or `{a,b}` in a URL must never fan one request out to several hosts.
+        command.arg("--globoff");
+        if plain_loopback {
+            // Plain http must never go through a proxy: the token would leave the host.
+            command.args(["--noproxy", "*"]);
+        }
         command.args(["--connect-timeout", CONNECT_TIMEOUT]);
         command.args(["--max-time", REQUEST_TIMEOUT]);
-        command.args(["-H", "Accept: application/vnd.github+json"]);
-        command.args([
-            "-H",
-            &format!("X-GitHub-Api-Version: {}", request.api_version()),
-        ]);
-        command.args(["-H", "User-Agent: portfolio-intelligence"]);
-        if let Some(etag) = request.if_none_match() {
-            if !etag.bytes().all(|b| b.is_ascii_graphic()) {
-                return Err(TransportError::Failed);
-            }
-            command.args(["-H", &format!("If-None-Match: {etag}")]);
+        for header in headers {
+            command.args(["-H", header]);
         }
+        command.args(["-H", "User-Agent: portfolio-intelligence"]);
         command.args(["--config", "-"]);
         let mut child = command
             .stdin(Stdio::piped())
@@ -106,12 +183,13 @@ impl GitHubTransport for CurlTransport {
             .stderr(Stdio::null())
             .spawn()
             .map_err(|_| TransportError::Failed)?;
-        let config = format!("header = \"Authorization: Bearer {token}\"\nurl = \"{url}\"\n");
+        let config =
+            format!("header = \"Authorization: Bearer {token}\"\nurl = \"{url}\"\n{extra_config}");
         if let Some(mut stdin) = child.stdin.take() {
             // A write error means curl already exited; its status is read below.
             let _ = stdin.write_all(config.as_bytes());
         }
-        let limit = (MAX_HEAD + request.max_body_bytes() + 1) as u64;
+        let limit = (MAX_HEAD + max_body + 1) as u64;
         let mut output = Vec::new();
         let read = child
             .stdout
@@ -128,7 +206,7 @@ impl GitHubTransport for CurlTransport {
             return Err(TransportError::Failed);
         }
         match status.code() {
-            Some(0) => parse_response(&output, request.max_body_bytes()),
+            Some(0) => parse_response(&output, max_body),
             Some(code) if TRANSIENT_EXIT.contains(&code) => Err(TransportError::Transient),
             _ => Err(TransportError::Failed),
         }

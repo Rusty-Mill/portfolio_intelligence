@@ -148,7 +148,7 @@ impl GitHubAccess for Grant {
 type Live = GitHubAdapter<CurlTransport, Grant, SystemClock, SystemPacer>;
 
 /// `PORTFOLIO_CURL` replaces the curl executable; used by the hermetic CLI test.
-fn transport() -> CurlTransport {
+pub(crate) fn transport() -> CurlTransport {
     match std::env::var_os("PORTFOLIO_CURL") {
         Some(program) => CurlTransport::with_program(PathBuf::from(program)),
         None => CurlTransport::new(),

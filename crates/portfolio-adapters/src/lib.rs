@@ -1,5 +1,6 @@
 //! Validated fixture ingestion and transactional local SQLite snapshots.
 pub mod board_file;
+pub mod board_http;
 pub mod development_store;
 pub mod directory_file;
 pub mod evidence_store;
