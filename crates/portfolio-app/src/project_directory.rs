@@ -5,12 +5,20 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// One board project and the repositories it maps to (by the board's own repo names, paths dropped).
-/// Read-only data; the adapter decides transport.
+/// A repository a board project lists. The board names repositories without an owner; `slug`
+/// (`owner/name`) is known only where the board's `repo_flags` carry it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BoardRepo {
+    pub name: String,
+    pub slug: Option<String>,
+}
+
+/// One board project and the repositories it maps to (paths dropped). Read-only data; the adapter
+/// decides transport.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DirectoryEntry {
     pub project: String,
-    pub repositories: Vec<String>,
+    pub repositories: Vec<BoardRepo>,
 }
 
 /// The directory is unreachable, unreadable or inconsistent. Carries a reason, never entry data.
@@ -36,23 +44,44 @@ struct BoardProject {
 }
 
 #[derive(Deserialize)]
-struct BoardProjects {
-    projects: BTreeMap<String, BoardProject>,
+struct Flag {
+    repo: String,
+    slug: Option<String>,
 }
 
-/// Parse the board's own `board_projects` answer (`{projects: {name: {repos: {repo: [paths]}}}}`; other
-/// keys such as `repos`, `status` and `repo_flags` are not read). A missing `projects` map or a project
-/// without `repos` is refused, never read as an empty board. A repository may belong to many projects
-/// (path-scoped ownership), so that is not an error.
+#[derive(Deserialize)]
+struct BoardProjects {
+    projects: BTreeMap<String, BoardProject>,
+    #[serde(default)]
+    repo_flags: BTreeMap<String, Vec<Flag>>,
+}
+
+/// Parse the board's own `board_projects` answer (`{projects: {name: {repos: {repo: [paths]}}},
+/// repo_flags}`; other keys are not read). A missing `projects` map or a project without `repos` is
+/// refused, never read as an empty board. A repository may belong to many projects (path-scoped
+/// ownership), so that is not an error. `repo_flags` supplies the `owner/name` slug where it has one.
 pub fn parse(bytes: &[u8]) -> Result<Vec<DirectoryEntry>, DirectoryUnavailable> {
     let all: BoardProjects =
         serde_json::from_slice(bytes).map_err(|e| DirectoryUnavailable(format!("parse: {e}")))?;
+    let slugs: BTreeMap<String, String> = all
+        .repo_flags
+        .into_values()
+        .flatten()
+        .filter_map(|f| Some((f.repo.to_ascii_lowercase(), f.slug?)))
+        .collect();
     Ok(all
         .projects
         .into_iter()
         .map(|(project, p)| DirectoryEntry {
             project,
-            repositories: p.repos.into_keys().collect(),
+            repositories: p
+                .repos
+                .into_keys()
+                .map(|name| BoardRepo {
+                    slug: slugs.get(&name.to_ascii_lowercase()).cloned(),
+                    name,
+                })
+                .collect(),
         })
         .collect())
 }
@@ -60,8 +89,13 @@ pub fn parse(bytes: &[u8]) -> Result<Vec<DirectoryEntry>, DirectoryUnavailable> 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum Assignment {
-    /// Every board project that lists the repository, sorted.
+    /// The board's `owner/name` slug equals the repository: every board project that lists it, sorted.
     Assigned {
+        projects: Vec<String>,
+    },
+    /// The board lists a repository of this name but gives no owner, so it is not claimed to be this
+    /// one: the candidate projects, sorted. Never shown as assigned.
+    Unverified {
         projects: Vec<String>,
     },
     Unassigned,
@@ -74,10 +108,7 @@ pub struct RepoAssignment {
     pub assignment: Assignment,
 }
 
-/// The board names repositories without an owner and GitHub names compare case-insensitively, so the
-/// match key is the lowercase name after the last `/`. It is only for matching; output keeps the
-/// caller's id. Two owners with the same repository name would match the same board entry.
-fn key(repository: &str) -> String {
+fn name(repository: &str) -> String {
     repository
         .rsplit('/')
         .next()
@@ -85,27 +116,43 @@ fn key(repository: &str) -> String {
         .to_ascii_lowercase()
 }
 
-/// Place each repository, in the order given, against the directory. A repository no project lists is
-/// `Unassigned`; PI never assigns one (D9).
+/// Place each repository, in the order given, against the directory. GitHub names compare
+/// case-insensitively. A board entry is the same repository only when its slug equals the id; one whose
+/// slug names another owner is a different repository; one with no slug is `Unverified`, never
+/// `Assigned`, because a name alone cannot establish ownership. PI never assigns (D9).
 pub fn assign(
     directory: &dyn ProjectDirectory,
     repositories: &[String],
 ) -> Result<Vec<RepoAssignment>, DirectoryUnavailable> {
-    let mut owners: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for e in directory.entries()? {
-        for r in &e.repositories {
-            owners.entry(key(r)).or_default().insert(e.project.clone());
-        }
-    }
+    let entries = directory.entries()?;
     Ok(repositories
         .iter()
-        .map(|r| RepoAssignment {
-            repository: r.clone(),
-            assignment: owners.get(&key(r)).map_or(Assignment::Unassigned, |p| {
-                Assignment::Assigned {
-                    projects: p.iter().cloned().collect(),
+        .map(|r| {
+            let (full, short) = (r.to_ascii_lowercase(), name(r));
+            let (mut verified, mut unverified) = (BTreeSet::new(), BTreeSet::new());
+            for e in &entries {
+                for b in e.repositories.iter().filter(|b| name(&b.name) == short) {
+                    match &b.slug {
+                        Some(s) if s.to_ascii_lowercase() == full => verified.insert(&e.project),
+                        Some(_) => false,
+                        None => unverified.insert(&e.project),
+                    };
                 }
-            }),
+            }
+            let list = |set: BTreeSet<&String>| set.into_iter().cloned().collect::<Vec<_>>();
+            let assignment = match (verified.is_empty(), unverified.is_empty()) {
+                (false, _) => Assignment::Assigned {
+                    projects: list(verified),
+                },
+                (true, false) => Assignment::Unverified {
+                    projects: list(unverified),
+                },
+                (true, true) => Assignment::Unassigned,
+            };
+            RepoAssignment {
+                repository: r.clone(),
+                assignment,
+            }
         })
         .collect())
 }

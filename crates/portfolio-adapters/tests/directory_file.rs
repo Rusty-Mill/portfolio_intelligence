@@ -12,35 +12,47 @@ fn repos(ids: &[&str]) -> Vec<String> {
     ids.iter().map(|s| s.to_string()).collect()
 }
 
-fn projects(names: &[&str]) -> Assignment {
+fn projects(names: &[&str]) -> Vec<String> {
+    names.iter().map(|s| s.to_string()).collect()
+}
+
+fn assigned(names: &[&str]) -> Assignment {
     Assignment::Assigned {
-        projects: names.iter().map(|s| s.to_string()).collect(),
+        projects: projects(names),
+    }
+}
+
+fn unverified(names: &[&str]) -> Assignment {
+    Assignment::Unverified {
+        projects: projects(names),
     }
 }
 
 #[test]
-fn assigns_listed_and_marks_unknown_unassigned() {
+fn a_matching_board_slug_assigns_and_an_unknown_repository_is_unassigned() {
+    let out = assign(&fixture(), &repos(&["EXAMPLE/Beta", "example/stray"])).unwrap();
+    assert_eq!(out[0].assignment, assigned(&["beta"]));
+    assert_eq!(out[0].repository, "EXAMPLE/Beta", "the caller's id is kept");
+    assert_eq!(out[1].assignment, Assignment::Unassigned);
+}
+
+#[test]
+fn a_board_slug_naming_another_owner_is_a_different_repository() {
+    let out = assign(&fixture(), &repos(&["other/beta"])).unwrap();
+    assert_eq!(out[0].assignment, Assignment::Unassigned);
+}
+
+#[test]
+fn an_ownerless_board_name_is_unverified_never_assigned() {
     let out = assign(
         &fixture(),
-        &repos(&["example/alpha-ui", "example/beta", "example/stray"]),
+        &repos(&["example/alpha-ui", "other/alpha-core", "example/alpha-core"]),
     )
     .unwrap();
-    assert_eq!(out[0].assignment, projects(&["alpha"]));
-    assert_eq!(out[1].assignment, projects(&["beta"]));
-    assert_eq!(out[2].assignment, Assignment::Unassigned);
-}
-
-#[test]
-fn a_repository_held_by_several_projects_lists_all_of_them() {
-    let out = assign(&fixture(), &repos(&["example/alpha-core"])).unwrap();
-    assert_eq!(out[0].assignment, projects(&["alpha", "alpha-docs"]));
-}
-
-#[test]
-fn match_ignores_owner_and_case_and_keeps_callers_id() {
-    let out = assign(&fixture(), &repos(&["Other/Alpha-Core"])).unwrap();
-    assert_eq!(out[0].repository, "Other/Alpha-Core");
-    assert_eq!(out[0].assignment, projects(&["alpha", "alpha-docs"]));
+    assert_eq!(out[0].assignment, unverified(&["alpha"]));
+    // Both owners get the same answer: a lone visible candidate is not claimed either.
+    assert_eq!(out[1].assignment, unverified(&["alpha", "alpha-docs"]));
+    assert_eq!(out[2].assignment, out[1].assignment);
 }
 
 #[test]
@@ -66,6 +78,7 @@ fn malformed_or_shapeless_answers_are_refused() {
         "{}",
         r#"{"projects": []}"#,
         r#"{"projects": {"a": {"default_repo": "x"}}}"#,
+        r#"{"projects": {}, "repo_flags": []}"#,
     ] {
         assert!(parse(body.as_bytes()).is_err(), "{body}");
     }

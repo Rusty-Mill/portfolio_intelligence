@@ -1736,11 +1736,17 @@ fn the_board_directory_marks_visible_repositories_it_does_not_list_unassigned() 
     };
     // The board's own `board_projects` shape: repos by short name, several projects per repository.
     let board = |projects: Value| json!({"count": 0, "projects": projects, "status": {}});
-    let listed = board(json!({
+    let slugs = |v: Value| json!({"repo_flags": v});
+    let mut listed = board(json!({
         "alpha": {"default_repo": "r1", "repos": {"R1": [], "board-only": []}},
         "alpha-docs": {"default_repo": "r1", "repos": {"r1": ["docs"]}},
         "only-for-hidden": {"default_repo": "r2", "repos": {"r2": []}}
     }));
+    // Only r1 carries an owner on the board (`repo_flags`); r2 is an ownerless name.
+    listed["repo_flags"] =
+        slugs(json!({"alpha": [{"repo": "R1", "slug": "O/r1", "state": "archived"}]}))
+            ["repo_flags"]
+            .clone();
     let (o, page) = page_for("a", listed.clone(), &sources);
     assert_eq!(
         o.status.code(),
@@ -1754,7 +1760,7 @@ fn the_board_directory_marks_visible_repositories_it_does_not_list_unassigned() 
         u["repositories"],
         json!([
             {"repository": "o/r1", "state": "assigned", "projects": ["alpha", "alpha-docs"]},
-            {"repository": "o/r2", "state": "assigned", "projects": ["only-for-hidden"]}
+            {"repository": "o/r2", "state": "unverified", "projects": ["only-for-hidden"]}
         ])
     );
     assert!(
@@ -1771,6 +1777,17 @@ fn the_board_directory_marks_visible_repositories_it_does_not_list_unassigned() 
     assert_eq!(
         bundle(&page)["unassigned"]["repositories"][1],
         json!({"repository": "o/r2", "state": "unassigned"})
+    );
+    // The same name under another owner is not the board's repository (the board's slug says so).
+    let mut other = listed.clone();
+    other["repo_flags"] =
+        slugs(json!({"alpha": [{"repo": "R1", "slug": "elsewhere/r1", "state": "archived"}]}))
+            ["repo_flags"]
+            .clone();
+    let (_, page) = page_for("d", other, &sources);
+    assert_eq!(
+        bundle(&page)["unassigned"]["repositories"][0],
+        json!({"repository": "o/r1", "state": "unassigned"})
     );
     // A repository outside the registry grant leaves no trace (D43), nor does its project.
     let (_, page) = page_for("c", listed, &without_repo_two(&sources));
