@@ -63,12 +63,21 @@ struct BoardProjects {
 pub fn parse(bytes: &[u8]) -> Result<Vec<DirectoryEntry>, DirectoryUnavailable> {
     let all: BoardProjects =
         serde_json::from_slice(bytes).map_err(|e| DirectoryUnavailable(format!("parse: {e}")))?;
-    let slugs: BTreeMap<String, String> = all
-        .repo_flags
-        .into_values()
-        .flatten()
-        .filter_map(|f| Some((f.repo.to_ascii_lowercase(), f.slug?)))
-        .collect();
+    // One slug per lowercase repo name. Two different slugs for one name contradict each other, so the
+    // name has no identity (`None`) and is reported `unverified`, never resolved by picking one.
+    let mut slugs: BTreeMap<String, Option<String>> = BTreeMap::new();
+    for f in all.repo_flags.into_values().flatten() {
+        let Some(slug) = f.slug else { continue };
+        let slot = slugs
+            .entry(f.repo.to_ascii_lowercase())
+            .or_insert_with(|| Some(slug.clone()));
+        if slot
+            .as_ref()
+            .is_some_and(|s| !s.eq_ignore_ascii_case(&slug))
+        {
+            *slot = None;
+        }
+    }
     Ok(all
         .projects
         .into_iter()
@@ -78,7 +87,7 @@ pub fn parse(bytes: &[u8]) -> Result<Vec<DirectoryEntry>, DirectoryUnavailable> 
                 .repos
                 .into_keys()
                 .map(|name| BoardRepo {
-                    slug: slugs.get(&name.to_ascii_lowercase()).cloned(),
+                    slug: slugs.get(&name.to_ascii_lowercase()).cloned().flatten(),
                     name,
                 })
                 .collect(),

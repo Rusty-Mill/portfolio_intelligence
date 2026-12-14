@@ -85,3 +85,20 @@ fn malformed_or_shapeless_answers_are_refused() {
     // An empty but well-formed board is a real, empty list.
     assert!(parse(br#"{"projects": {}}"#).unwrap().is_empty());
 }
+
+#[test]
+fn contradictory_board_slugs_for_one_name_give_no_definitive_assignment() {
+    let board = br#"{"projects": {"a": {"repos": {"x": []}}},
+        "repo_flags": {"a": [{"repo": "x", "slug": "one/x"}, {"repo": "X", "slug": "two/x"}]}}"#;
+    let entries = parse(board).unwrap();
+    for id in ["one/x", "two/x", "three/x"] {
+        let out = assign(&entries, &repos(&[id])).unwrap();
+        assert_eq!(out[0].assignment, unverified(&["a"]), "{id}");
+    }
+    // Repeating the same slug is not a contradiction.
+    let same = br#"{"projects": {"a": {"repos": {"x": []}}},
+        "repo_flags": {"a": [{"repo": "x", "slug": "one/x"}], "b": [{"repo": "x", "slug": "One/X"}]}}"#;
+    let out = assign(&parse(same).unwrap(), &repos(&["one/x", "two/x"])).unwrap();
+    assert_eq!(out[0].assignment, assigned(&["a"]));
+    assert_eq!(out[1].assignment, Assignment::Unassigned);
+}
