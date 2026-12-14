@@ -1,4 +1,13 @@
-[
-  {"project": "alpha", "repositories": ["Example/alpha-core", "example/alpha-ui"]},
-  {"project": "beta", "repositories": ["example/beta"]}
-]
+{
+  "count": 4,
+  "default": "default",
+  "projects": {
+    "alpha": {"default_repo": "alpha-core", "repos": {"alpha-core": [], "alpha-ui": ["web"]}},
+    "alpha-docs": {"default_repo": "alpha-core", "repos": {"alpha-core": ["docs"]}},
+    "beta": {"default_repo": "beta", "repos": {"beta": []}},
+    "board-only": {"default_repo": "board-only", "repos": {"board-only": []}}
+  },
+  "repo_flags": {"beta": [{"repo": "beta", "slug": "example/beta", "state": "archived"}]},
+  "repos": {"alpha-core": {"alpha": [], "alpha-docs": ["docs"]}},
+  "status": {"beta": "paused"}
+}

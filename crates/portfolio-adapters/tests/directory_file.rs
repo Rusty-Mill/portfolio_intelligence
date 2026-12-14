@@ -1,5 +1,5 @@
 use portfolio_adapters::directory_file::FileDirectory;
-use portfolio_app::project_directory::{assign, Assignment, DirectoryEntry, ProjectDirectory};
+use portfolio_app::project_directory::{assign, parse, Assignment, ProjectDirectory};
 use std::path::PathBuf;
 
 fn fixture() -> FileDirectory {
@@ -12,38 +12,47 @@ fn repos(ids: &[&str]) -> Vec<String> {
     ids.iter().map(|s| s.to_string()).collect()
 }
 
-#[test]
-fn assigns_listed_and_marks_unknown_unassigned() {
-    let out = assign(
-        &fixture(),
-        &repos(&["example/alpha-core", "example/beta", "example/stray"]),
-    )
-    .unwrap();
-    assert_eq!(
-        out[0].assignment,
-        Assignment::Assigned {
-            project: "alpha".into()
-        }
-    );
-    assert_eq!(
-        out[1].assignment,
-        Assignment::Assigned {
-            project: "beta".into()
-        }
-    );
-    assert_eq!(out[2].assignment, Assignment::Unassigned);
+fn projects(names: &[&str]) -> Vec<String> {
+    names.iter().map(|s| s.to_string()).collect()
+}
+
+fn assigned(names: &[&str]) -> Assignment {
+    Assignment::Assigned {
+        projects: projects(names),
+    }
+}
+
+fn unverified(names: &[&str]) -> Assignment {
+    Assignment::Unverified {
+        projects: projects(names),
+    }
 }
 
 #[test]
-fn match_ignores_case_and_keeps_callers_id() {
-    let out = assign(&fixture(), &repos(&["EXAMPLE/Alpha-Core"])).unwrap();
-    assert_eq!(out[0].repository, "EXAMPLE/Alpha-Core");
-    assert_eq!(
-        out[0].assignment,
-        Assignment::Assigned {
-            project: "alpha".into()
-        }
-    );
+fn a_matching_board_slug_assigns_and_an_unknown_repository_is_unassigned() {
+    let out = assign(&fixture(), &repos(&["EXAMPLE/Beta", "example/stray"])).unwrap();
+    assert_eq!(out[0].assignment, assigned(&["beta"]));
+    assert_eq!(out[0].repository, "EXAMPLE/Beta", "the caller's id is kept");
+    assert_eq!(out[1].assignment, Assignment::Unassigned);
+}
+
+#[test]
+fn a_board_slug_naming_another_owner_is_a_different_repository() {
+    let out = assign(&fixture(), &repos(&["other/beta"])).unwrap();
+    assert_eq!(out[0].assignment, Assignment::Unassigned);
+}
+
+#[test]
+fn an_ownerless_board_name_is_unverified_never_assigned() {
+    let out = assign(
+        &fixture(),
+        &repos(&["example/alpha-ui", "other/alpha-core", "example/alpha-core"]),
+    )
+    .unwrap();
+    assert_eq!(out[0].assignment, unverified(&["alpha"]));
+    // Both owners get the same answer: a lone visible candidate is not claimed either.
+    assert_eq!(out[1].assignment, unverified(&["alpha", "alpha-docs"]));
+    assert_eq!(out[2].assignment, out[1].assignment);
 }
 
 #[test]
@@ -62,35 +71,34 @@ fn missing_file_is_unavailable_not_empty() {
 }
 
 #[test]
-fn malformed_and_unknown_fields_are_refused() {
-    let dir = std::env::temp_dir().join(format!("pi-dir-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    for (name, body) in [
-        ("bad.json", "not json"),
-        ("extra.json", r#"[{"project":"a","repositories":[],"x":1}]"#),
+fn malformed_or_shapeless_answers_are_refused() {
+    for body in [
+        "not json",
+        "[]",
+        "{}",
+        r#"{"projects": []}"#,
+        r#"{"projects": {"a": {"default_repo": "x"}}}"#,
+        r#"{"projects": {}, "repo_flags": []}"#,
     ] {
-        let p = dir.join(name);
-        std::fs::write(&p, body).unwrap();
-        assert!(FileDirectory(p).entries().is_err(), "{name}");
+        assert!(parse(body.as_bytes()).is_err(), "{body}");
     }
-}
-
-struct Fixed(Vec<DirectoryEntry>);
-impl ProjectDirectory for Fixed {
-    fn entries(
-        &self,
-    ) -> Result<Vec<DirectoryEntry>, portfolio_app::project_directory::DirectoryUnavailable> {
-        Ok(self.0.clone())
-    }
+    // An empty but well-formed board is a real, empty list.
+    assert!(parse(br#"{"projects": {}}"#).unwrap().is_empty());
 }
 
 #[test]
-fn repository_under_two_projects_is_refused() {
-    let e = |p: &str| DirectoryEntry {
-        project: p.into(),
-        repositories: vec!["example/x".into()],
-    };
-    assert!(assign(&Fixed(vec![e("a"), e("b")]), &repos(&["example/x"])).is_err());
-    // the same project listing it twice is not a contradiction
-    assert!(assign(&Fixed(vec![e("a"), e("a")]), &repos(&["example/x"])).is_ok());
+fn contradictory_board_slugs_for_one_name_give_no_definitive_assignment() {
+    let board = br#"{"projects": {"a": {"repos": {"x": []}}},
+        "repo_flags": {"a": [{"repo": "x", "slug": "one/x"}, {"repo": "X", "slug": "two/x"}]}}"#;
+    let entries = parse(board).unwrap();
+    for id in ["one/x", "two/x", "three/x"] {
+        let out = assign(&entries, &repos(&[id])).unwrap();
+        assert_eq!(out[0].assignment, unverified(&["a"]), "{id}");
+    }
+    // Repeating the same slug is not a contradiction.
+    let same = br#"{"projects": {"a": {"repos": {"x": []}}},
+        "repo_flags": {"a": [{"repo": "x", "slug": "one/x"}], "b": [{"repo": "x", "slug": "One/X"}]}}"#;
+    let out = assign(&parse(same).unwrap(), &repos(&["one/x", "two/x"])).unwrap();
+    assert_eq!(out[0].assignment, assigned(&["a"]));
+    assert_eq!(out[1].assignment, Assignment::Unassigned);
 }
