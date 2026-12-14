@@ -1,0 +1,128 @@
+//! Mill Board project directory over HTTP (#1718, D168): one `POST <base>/api/board_projects` with
+//! the body `{}` and a bearer token, on the hardened `curl` transport (D45: https only, no redirects,
+//! bounded body and time, token only on curl's stdin). Read-only by construction: the only call is
+//! that one operation. Any failure is an unavailable directory, never an empty one, and no diagnostic
+//! carries the token, the URL or a response body.
+use crate::github::CurlTransport;
+use portfolio_app::project_directory::{
+    parse, DirectoryEntry, DirectoryUnavailable, ProjectDirectory,
+};
+use std::fmt;
+
+/// The answer is a few KiB; one MiB matches the GitHub adapter's bound.
+pub const MAX_BODY: usize = 1_048_576;
+
+/// What the board answered, already decoded. The transport owns the wire.
+pub struct BoardResponse {
+    pub status: u16,
+    pub body: Vec<u8>,
+}
+
+/// Why no response came back. No variant carries data.
+#[derive(Debug, PartialEq, Eq)]
+pub struct BoardTransportError;
+
+/// One `POST <url>` with the body `{}` and `Authorization: Bearer <token>`.
+pub trait BoardTransport {
+    fn post_empty_object(
+        &self,
+        url: &str,
+        token: &BoardToken,
+    ) -> Result<BoardResponse, BoardTransportError>;
+}
+
+/// A bearer token. Deliberately no Display, Serialize or raw Debug.
+pub struct BoardToken(String);
+impl BoardToken {
+    pub fn new(value: String) -> Result<Self, DirectoryUnavailable> {
+        if value.is_empty() || !value.bytes().all(|b| b.is_ascii_graphic()) {
+            return Err(DirectoryUnavailable("invalid board token".into()));
+        }
+        Ok(Self(value))
+    }
+    fn bearer(&self) -> &str {
+        &self.0
+    }
+}
+impl fmt::Debug for BoardToken {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("BoardToken([REDACTED])")
+    }
+}
+
+impl BoardTransport for CurlTransport {
+    fn post_empty_object(
+        &self,
+        url: &str,
+        token: &BoardToken,
+    ) -> Result<BoardResponse, BoardTransportError> {
+        let r = CurlTransport::post_empty_object(self, url, token.bearer(), MAX_BODY)
+            .map_err(|_| BoardTransportError)?;
+        Ok(BoardResponse {
+            status: r.status,
+            body: r.body,
+        })
+    }
+}
+
+/// The board's project list read live. `base` is the board's `https://host[:port]` root.
+pub struct BoardHttp<T> {
+    url: String,
+    token: BoardToken,
+    transport: T,
+}
+
+impl<T: BoardTransport> BoardHttp<T> {
+    /// # Errors
+    /// If `base` is not a plain `https://host[:port]` root (no userinfo, path, query or fragment).
+    pub fn new(base: &str, token: BoardToken, transport: T) -> Result<Self, DirectoryUnavailable> {
+        let host = base.strip_prefix("https://").unwrap_or("");
+        let plain = !host.is_empty()
+            && host
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b".-:[]".contains(&b));
+        if !plain {
+            return Err(DirectoryUnavailable(
+                "the board URL must be https://host[:port] with no path or credentials".into(),
+            ));
+        }
+        Ok(Self {
+            url: format!("{base}/api/board_projects"),
+            token,
+            transport,
+        })
+    }
+
+    /// The raw answer, checked to parse as a board answer, for saving as the `directory` source file.
+    ///
+    /// # Errors
+    /// On a transport failure, a non-200 status, a body that echoes the token, or one that is not a
+    /// board project answer. No error text includes the token, the URL or any body.
+    pub fn fetch(&self) -> Result<Vec<u8>, DirectoryUnavailable> {
+        let unavailable = |why: &str| DirectoryUnavailable(why.to_string());
+        let r = self
+            .transport
+            .post_empty_object(&self.url, &self.token)
+            .map_err(|_| unavailable("the board could not be reached"))?;
+        if r.status != 200 {
+            return Err(DirectoryUnavailable(format!(
+                "the board answered HTTP {}",
+                r.status
+            )));
+        }
+        let token = self.token.bearer().as_bytes();
+        if r.body.windows(token.len()).any(|w| w == token) {
+            return Err(unavailable(
+                "the board answer echoed the token and was refused",
+            ));
+        }
+        parse(&r.body).map_err(|_| unavailable("the board answer is not a project list"))?;
+        Ok(r.body)
+    }
+}
+
+impl<T: BoardTransport> ProjectDirectory for BoardHttp<T> {
+    fn entries(&self) -> Result<Vec<DirectoryEntry>, DirectoryUnavailable> {
+        parse(&self.fetch()?)
+    }
+}

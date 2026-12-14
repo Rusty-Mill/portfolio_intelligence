@@ -84,6 +84,7 @@ fn read_policy(path: &str) -> Result<LocalReadPolicy> {
     parse_policy(&std::fs::read(path)?)
 }
 use serde_json::json;
+mod board_fetch;
 mod handoff;
 mod impact;
 mod knowledge;
@@ -189,7 +190,7 @@ fn run() -> Result<i32> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.is_empty() || args == ["--help"] {
         println!(
-            "portfolio-cli ingest FIXTURE DATABASE | report DATABASE | context DATABASE PROJECT_ID | registry-query DATABASE REGISTRY_ID REQUEST_JSON POLICY_JSON | capability-query DATABASE REGISTRY_ID REQUEST_JSON POLICY_JSON | agent-query DATABASE REGISTRY_ID REQUEST_JSON POLICY_JSON [CONFIG_JSON DERIVED_JSON] | mcp-serve DATABASE REGISTRY_ID POLICY_JSON [KNOWLEDGE EFFECTIVE STALE_BEFORE] | workbench DATABASE REGISTRY_ID POLICY_JSON OUTPUT_HTML [KNOWLEDGE EFFECTIVE STALE_BEFORE] | plan-preview DATABASE REGISTRY_ID POLICY_JSON SELECTION_JSON BOARD_JSON | extract CONFIG_JSON OUTPUT_JSON | policy CONFIG_JSON SYNC_DATABASE EXTRACTION_JSON DRAFT_JSON | publish CONFIG_JSON SYNC_DATABASE REGISTRY_DATABASE REGISTRY_ID EXTRACTION_JSON POLICY_JSON | sync CONFIG_JSON DATABASE | repos CONFIG_JSON DATABASE | activity CONFIG_JSON DATABASE OUTPUT_JSON | development CONFIG_JSON DATABASE OUTPUT_JSON [HISTORY_DATABASE] | derive CONFIG_JSON DEVELOPMENT_JSON REGISTRY_DATABASE REGISTRY_ID POLICY_JSON OUTPUT_JSON [--window-days N] [--now RFC3339] | impact-build BUNDLE_JSON GRAPH_JSON [--now RFC3339] | impact GRAPH_JSON REPOSITORY_ID PACKAGE [--current CURRENT_JSON] [--direction dependents|dependencies] | impact-serve CONFIG_JSON POLICY_JSON | code-bundle DIR REPOSITORY_ID COMMIT OUTPUT_JSON | code-bundle-live CONFIG_JSON REPOSITORY_ID COMMIT OUTPUT_JSON | code-graph-build SOURCE_BUNDLE GRAPH_JSON [--now RFC3339] | callers GRAPH_JSON SYMBOL [--current COMMIT] [--direction callers|callees] | city CONFIG_JSON DATABASE [ACTIVITY_JSON] | recommend CANDIDATES_JSON FACTS_JSON DECISIONS_JSON POLICY_JSON CONTRACT_A CONTRACT_B | propose CANDIDATES_JSON FACTS_JSON DECISIONS_JSON POLICY_JSON CONTRACT_A CONTRACT_B OWNER_SYSTEM HANDOFF_DATABASE | proposals HANDOFF_DATABASE POLICY_JSON | resume INPUT_JSON | knowledge-read DATABASE POLICY_JSON [SCOPE_ID] | memory-read POLICY_JSON SEARCH_JSON MEMORY_SCOPE_ID | knowledge-import DATABASE SCOPE_ID FORMAT INPUT [--source-id ID] [--coverage unknown|complete] [--tombstone ID]... [--retain-original]"
+            "portfolio-cli ingest FIXTURE DATABASE | report DATABASE | context DATABASE PROJECT_ID | registry-query DATABASE REGISTRY_ID REQUEST_JSON POLICY_JSON | capability-query DATABASE REGISTRY_ID REQUEST_JSON POLICY_JSON | agent-query DATABASE REGISTRY_ID REQUEST_JSON POLICY_JSON [CONFIG_JSON DERIVED_JSON] | mcp-serve DATABASE REGISTRY_ID POLICY_JSON [KNOWLEDGE EFFECTIVE STALE_BEFORE] | workbench DATABASE REGISTRY_ID POLICY_JSON OUTPUT_HTML [KNOWLEDGE EFFECTIVE STALE_BEFORE] | plan-preview DATABASE REGISTRY_ID POLICY_JSON SELECTION_JSON BOARD_JSON | extract CONFIG_JSON OUTPUT_JSON | policy CONFIG_JSON SYNC_DATABASE EXTRACTION_JSON DRAFT_JSON | publish CONFIG_JSON SYNC_DATABASE REGISTRY_DATABASE REGISTRY_ID EXTRACTION_JSON POLICY_JSON | sync CONFIG_JSON DATABASE | repos CONFIG_JSON DATABASE | activity CONFIG_JSON DATABASE OUTPUT_JSON | development CONFIG_JSON DATABASE OUTPUT_JSON [HISTORY_DATABASE] | derive CONFIG_JSON DEVELOPMENT_JSON REGISTRY_DATABASE REGISTRY_ID POLICY_JSON OUTPUT_JSON [--window-days N] [--now RFC3339] | impact-build BUNDLE_JSON GRAPH_JSON [--now RFC3339] | impact GRAPH_JSON REPOSITORY_ID PACKAGE [--current CURRENT_JSON] [--direction dependents|dependencies] | impact-serve CONFIG_JSON POLICY_JSON | code-bundle DIR REPOSITORY_ID COMMIT OUTPUT_JSON | code-bundle-live CONFIG_JSON REPOSITORY_ID COMMIT OUTPUT_JSON | board-directory-fetch OUTPUT_JSON | code-graph-build SOURCE_BUNDLE GRAPH_JSON [--now RFC3339] | callers GRAPH_JSON SYMBOL [--current COMMIT] [--direction callers|callees] | city CONFIG_JSON DATABASE [ACTIVITY_JSON] | recommend CANDIDATES_JSON FACTS_JSON DECISIONS_JSON POLICY_JSON CONTRACT_A CONTRACT_B | propose CANDIDATES_JSON FACTS_JSON DECISIONS_JSON POLICY_JSON CONTRACT_A CONTRACT_B OWNER_SYSTEM HANDOFF_DATABASE | proposals HANDOFF_DATABASE POLICY_JSON | resume INPUT_JSON | knowledge-read DATABASE POLICY_JSON [SCOPE_ID] | memory-read POLICY_JSON SEARCH_JSON MEMORY_SCOPE_ID | knowledge-import DATABASE SCOPE_ID FORMAT INPUT [--source-id ID] [--coverage unknown|complete] [--tombstone ID]... [--retain-original]"
         );
         return Ok(0);
     }
@@ -365,6 +366,9 @@ fn run() -> Result<i32> {
             let (report, complete) = live::extract(Path::new(&args[1]), Path::new(&args[2]))?;
             code = if complete { 0 } else { 2 };
             report
+        }
+        "board-directory-fetch" if args.len() == 2 => {
+            board_fetch::run(Path::new(&args[1]), write_output)?
         }
         "code-bundle-live" if args.len() == 5 => {
             let (report, complete) = live::code_bundle_live(

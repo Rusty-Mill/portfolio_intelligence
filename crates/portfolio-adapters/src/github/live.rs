@@ -69,7 +69,55 @@ impl GitHubTransport for CurlTransport {
         request: &MetadataRequest,
         credential: &GitHubCredential,
     ) -> Result<MetadataResponse, TransportError> {
-        let (url, token) = (request.url(), credential.bearer());
+        let mut headers = vec![
+            "Accept: application/vnd.github+json".to_string(),
+            format!("X-GitHub-Api-Version: {}", request.api_version()),
+        ];
+        if let Some(etag) = request.if_none_match() {
+            if !etag.bytes().all(|b| b.is_ascii_graphic()) {
+                return Err(TransportError::Failed);
+            }
+            headers.push(format!("If-None-Match: {etag}"));
+        }
+        self.exec(
+            request.url(),
+            credential.bearer(),
+            &headers,
+            "",
+            request.max_body_bytes(),
+        )
+    }
+}
+
+impl CurlTransport {
+    /// One `POST` of the fixed body `{}` with a bearer token (the Mill Board read, D168). Same hardening
+    /// as `get`: https only, no redirects, bounded body and time, token only on curl's stdin.
+    pub fn post_empty_object(
+        &self,
+        url: &str,
+        token: &str,
+        max_body: usize,
+    ) -> Result<MetadataResponse, TransportError> {
+        let headers =
+            ["Accept: application/json", "Content-Type: application/json"].map(String::from);
+        self.exec(
+            url,
+            token,
+            &headers,
+            "request = \"POST\"\ndata = \"{}\"\n",
+            max_body,
+        )
+    }
+
+    /// Run curl once. `extra_config` is fixed text appended to the config file curl reads from stdin.
+    fn exec(
+        &self,
+        url: &str,
+        token: &str,
+        headers: &[String],
+        extra_config: &str,
+        max_body: usize,
+    ) -> Result<MetadataResponse, TransportError> {
         if !config_safe(url) || !config_safe(token) {
             return Err(TransportError::Failed);
         }
@@ -87,18 +135,10 @@ impl GitHubTransport for CurlTransport {
         command.args(["--max-redirs", "0"]);
         command.args(["--connect-timeout", CONNECT_TIMEOUT]);
         command.args(["--max-time", REQUEST_TIMEOUT]);
-        command.args(["-H", "Accept: application/vnd.github+json"]);
-        command.args([
-            "-H",
-            &format!("X-GitHub-Api-Version: {}", request.api_version()),
-        ]);
-        command.args(["-H", "User-Agent: portfolio-intelligence"]);
-        if let Some(etag) = request.if_none_match() {
-            if !etag.bytes().all(|b| b.is_ascii_graphic()) {
-                return Err(TransportError::Failed);
-            }
-            command.args(["-H", &format!("If-None-Match: {etag}")]);
+        for header in headers {
+            command.args(["-H", header]);
         }
+        command.args(["-H", "User-Agent: portfolio-intelligence"]);
         command.args(["--config", "-"]);
         let mut child = command
             .stdin(Stdio::piped())
@@ -106,12 +146,13 @@ impl GitHubTransport for CurlTransport {
             .stderr(Stdio::null())
             .spawn()
             .map_err(|_| TransportError::Failed)?;
-        let config = format!("header = \"Authorization: Bearer {token}\"\nurl = \"{url}\"\n");
+        let config =
+            format!("header = \"Authorization: Bearer {token}\"\nurl = \"{url}\"\n{extra_config}");
         if let Some(mut stdin) = child.stdin.take() {
             // A write error means curl already exited; its status is read below.
             let _ = stdin.write_all(config.as_bytes());
         }
-        let limit = (MAX_HEAD + request.max_body_bytes() + 1) as u64;
+        let limit = (MAX_HEAD + max_body + 1) as u64;
         let mut output = Vec::new();
         let read = child
             .stdout
@@ -128,7 +169,7 @@ impl GitHubTransport for CurlTransport {
             return Err(TransportError::Failed);
         }
         match status.code() {
-            Some(0) => parse_response(&output, request.max_body_bytes()),
+            Some(0) => parse_response(&output, max_body),
             Some(code) if TRANSIENT_EXIT.contains(&code) => Err(TransportError::Transient),
             _ => Err(TransportError::Failed),
         }
