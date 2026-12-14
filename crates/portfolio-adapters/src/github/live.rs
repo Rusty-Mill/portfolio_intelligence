@@ -164,6 +164,8 @@ impl CurlTransport {
         command.args(["--suppress-connect-headers", "--http1.1"]);
         command.args(["--proto", if plain_loopback { "=http" } else { "=https" }]);
         command.args(["--proto-redir", "=https", "--max-redirs", "0"]);
+        // No URL globbing: `[1-2]` or `{a,b}` in a URL must never fan one request out to several hosts.
+        command.arg("--globoff");
         if plain_loopback {
             // Plain http must never go through a proxy: the token would leave the host.
             command.args(["--noproxy", "*"]);

@@ -55,12 +55,19 @@ fn reads_the_project_list_from_the_one_operation_url() {
 #[test]
 fn every_failure_is_unavailable_and_leaks_nothing() {
     let echoed = format!(r#"{{"projects": {{}}, "x": "{TOKEN}"}}"#);
+    // The same token with JSON escapes: no raw match, but it decodes to the token.
+    let escaped = format!(r#"{{"projects": {{}}, "x": "\u0073{}"}}"#, &TOKEN[1..]);
+    let in_key = format!(r#"{{"projects": {{}}, "{TOKEN}": 1}}"#);
+    let nested = format!(r#"{{"projects": {{}}, "a": [{{"b": "pre-{TOKEN}-post"}}]}}"#);
     let cases = [
         scripted(401, ANSWER),
         scripted(500, "secret body"),
         scripted(200, "not json"),
         scripted(200, r#"{"projects": []}"#),
         scripted(200, &echoed),
+        scripted(200, &escaped),
+        scripted(200, &in_key),
+        scripted(200, &nested),
         Scripted {
             reply: Err(()),
             seen: RefCell::default(),
@@ -88,7 +95,31 @@ fn the_url_must_be_a_plain_https_root_and_the_token_plain_text() {
         let r = BoardHttp::new(ok, BoardToken::new(TOKEN.into()).unwrap(), &t);
         assert!(r.is_ok(), "{ok}");
     }
+    for ok in [
+        "https://board.example.test:443",
+        "https://[2001:db8::1]",
+        "https://[2001:db8::1]:8787",
+        "https://a-b.c1.example",
+    ] {
+        let t = scripted(200, ANSWER);
+        assert!(
+            BoardHttp::new(ok, BoardToken::new(TOKEN.into()).unwrap(), &t).is_ok(),
+            "{ok}"
+        );
+    }
     for bad in [
+        // curl globbing must never fan one request out to several hosts
+        "https://board[1-2].example.test",
+        "https://board{a,b}.example.test",
+        "https://[::1",
+        "https://[::1]x",
+        "https://[1-2]",
+        "https://board.example.test:",
+        "https://board.example.test:99999",
+        "https://board.example.test:8787:1",
+        "https://-board.example.test",
+        "https://board.example.test.",
+        "https://board.example.test*",
         "http://board.example.test",
         "http://localhost",
         "http://localhost:8787",

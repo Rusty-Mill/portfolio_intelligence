@@ -66,6 +66,56 @@ impl BoardTransport for CurlTransport {
     }
 }
 
+/// One host and an optional port: a hostname of letters, digits, dots and hyphens, or a bracketed IPv6
+/// literal. Nothing else, so no glob range (`[1-2]`, `{a,b}`), userinfo, path, query or fragment.
+fn valid_authority(authority: &str) -> bool {
+    let name = |h: &str| {
+        !h.is_empty()
+            && !h.starts_with(['.', '-'])
+            && !h.ends_with(['.', '-'])
+            && h.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+    };
+    let port = if let Some(rest) = authority.strip_prefix('[') {
+        let Some((v6, tail)) = rest.split_once(']') else {
+            return false;
+        };
+        if v6.is_empty() || !v6.bytes().all(|b| b.is_ascii_hexdigit() || b == b':') {
+            return false;
+        }
+        match tail {
+            "" => None,
+            t => match t.strip_prefix(':') {
+                Some(p) => Some(p),
+                None => return false,
+            },
+        }
+    } else {
+        let (host, port) = authority
+            .split_once(':')
+            .map_or((authority, None), |(h, p)| (h, Some(p)));
+        if !name(host) {
+            return false;
+        }
+        port
+    };
+    port.is_none_or(|p| p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u16>().is_ok())
+}
+
+/// Whether `value` holds `needle` in any decoded string or object key, so a JSON-escaped echo of the
+/// token (`\u0073...`) is caught as well as a raw one.
+fn echoes(value: &serde_json::Value, needle: &str) -> bool {
+    use serde_json::Value::{Array, Object, String};
+    match value {
+        String(s) => s.contains(needle),
+        Array(items) => items.iter().any(|v| echoes(v, needle)),
+        Object(map) => map
+            .iter()
+            .any(|(k, v)| k.contains(needle) || echoes(v, needle)),
+        _ => false,
+    }
+}
+
 /// The board's project list read live. `base` is the board's `https://host[:port]` root.
 pub struct BoardHttp<T> {
     url: String,
@@ -78,11 +128,7 @@ impl<T: BoardTransport> BoardHttp<T> {
     /// If `base` is not `https://host[:port]` or `http://127.0.0.1[:port]` / `http://[::1][:port]`, with
     /// no userinfo, path, query or fragment.
     pub fn new(base: &str, token: BoardToken, transport: T) -> Result<Self, DirectoryUnavailable> {
-        let host = base.strip_prefix("https://").unwrap_or("");
-        let https = !host.is_empty()
-            && host
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b".-:[]".contains(&b));
+        let https = base.strip_prefix("https://").is_some_and(valid_authority);
         let loopback = loopback_http(base) && !base["http://".len()..].contains(['/', '?', '#']);
         if !https && !loopback {
             return Err(DirectoryUnavailable(
@@ -114,7 +160,11 @@ impl<T: BoardTransport> BoardHttp<T> {
             )));
         }
         let token = self.token.bearer().as_bytes();
-        if r.body.windows(token.len()).any(|w| w == token) {
+        let decoded: Option<serde_json::Value> = serde_json::from_slice(&r.body).ok();
+        let needle = self.token.bearer();
+        if r.body.windows(token.len()).any(|w| w == token)
+            || decoded.as_ref().is_some_and(|v| echoes(v, needle))
+        {
             return Err(unavailable(
                 "the board answer echoed the token and was refused",
             ));

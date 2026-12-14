@@ -60,6 +60,10 @@ fn saves_the_answer_and_a_failed_run_keeps_the_previous_file() {
         (200, "not a board"),
         (200, r#"{"projects": []}"#),
         (200, &format!(r#"{{"projects":{{}},"t":"{TOKEN}"}}"#)),
+        (
+            200,
+            &format!(r#"{{"projects":{{}},"t":"\u0073{}"}}"#, &TOKEN[1..]),
+        ),
     ] {
         let o = run(&dir, &fake_curl(&dir, status, body), &SET);
         assert!(!o.status.success(), "{status} {body}");
