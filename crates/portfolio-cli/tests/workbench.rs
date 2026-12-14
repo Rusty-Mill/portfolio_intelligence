@@ -1734,10 +1734,13 @@ fn the_board_directory_marks_visible_repositories_it_does_not_list_unassigned() 
         );
         build_with(&dir, &db, grant, name, Some(&m))
     };
-    let listed = json!([
-        {"project": "alpha", "repositories": ["O/R1", "o/board-only"]},
-        {"project": "only-for-hidden", "repositories": ["o/r2"]}
-    ]);
+    // The board's own `board_projects` shape: repos by short name, several projects per repository.
+    let board = |projects: Value| json!({"count": 0, "projects": projects, "status": {}});
+    let listed = board(json!({
+        "alpha": {"default_repo": "r1", "repos": {"R1": [], "board-only": []}},
+        "alpha-docs": {"default_repo": "r1", "repos": {"r1": ["docs"]}},
+        "only-for-hidden": {"default_repo": "r2", "repos": {"r2": []}}
+    }));
     let (o, page) = page_for("a", listed.clone(), &sources);
     assert_eq!(
         o.status.code(),
@@ -1750,8 +1753,8 @@ fn the_board_directory_marks_visible_repositories_it_does_not_list_unassigned() 
     assert_eq!(
         u["repositories"],
         json!([
-            {"repository": "o/r1", "state": "assigned", "project": "alpha"},
-            {"repository": "o/r2", "state": "assigned", "project": "only-for-hidden"}
+            {"repository": "o/r1", "state": "assigned", "projects": ["alpha", "alpha-docs"]},
+            {"repository": "o/r2", "state": "assigned", "projects": ["only-for-hidden"]}
         ])
     );
     assert!(
@@ -1762,7 +1765,7 @@ fn the_board_directory_marks_visible_repositories_it_does_not_list_unassigned() 
     // A repository the board does not list is unassigned, never assigned by PI.
     let (_, page) = page_for(
         "b",
-        json!([{"project": "alpha", "repositories": ["o/r1"]}]),
+        board(json!({"alpha": {"repos": {"r1": []}}})),
         &sources,
     );
     assert_eq!(
@@ -1775,17 +1778,11 @@ fn the_board_directory_marks_visible_repositories_it_does_not_list_unassigned() 
     // No directory source: null, never "everything unassigned". Default behaviour is unchanged.
     let (_, plain) = build(&dir, &db, &sources, "none");
     assert!(bundle(&plain)["unassigned"].is_null());
-    // A contradictory, malformed or unknown-field directory is refused with no page.
+    // A malformed or shapeless directory is refused with no page, never read as an empty board.
     for (n, body) in [
-        (
-            "x1",
-            json!([{"project": "a", "repositories": ["o/r1"]}, {"project": "b", "repositories": ["o/r1"]}]),
-        ),
-        ("x2", json!({"not": "an array"})),
-        (
-            "x3",
-            json!([{"project": "a", "repositories": [], "extra": 1}]),
-        ),
+        ("x1", json!({"not": "a board"})),
+        ("x2", json!([])),
+        ("x3", json!({"projects": {"a": {"default_repo": "x"}}})),
     ] {
         let (o, page) = page_for(n, body, &sources);
         assert_ne!(o.status.code(), Some(0), "{n}");

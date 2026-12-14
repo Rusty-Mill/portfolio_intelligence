@@ -1,5 +1,5 @@
 use portfolio_adapters::directory_file::FileDirectory;
-use portfolio_app::project_directory::{assign, Assignment, DirectoryEntry, ProjectDirectory};
+use portfolio_app::project_directory::{assign, parse, Assignment, ProjectDirectory};
 use std::path::PathBuf;
 
 fn fixture() -> FileDirectory {
@@ -12,38 +12,35 @@ fn repos(ids: &[&str]) -> Vec<String> {
     ids.iter().map(|s| s.to_string()).collect()
 }
 
+fn projects(names: &[&str]) -> Assignment {
+    Assignment::Assigned {
+        projects: names.iter().map(|s| s.to_string()).collect(),
+    }
+}
+
 #[test]
 fn assigns_listed_and_marks_unknown_unassigned() {
     let out = assign(
         &fixture(),
-        &repos(&["example/alpha-core", "example/beta", "example/stray"]),
+        &repos(&["example/alpha-ui", "example/beta", "example/stray"]),
     )
     .unwrap();
-    assert_eq!(
-        out[0].assignment,
-        Assignment::Assigned {
-            project: "alpha".into()
-        }
-    );
-    assert_eq!(
-        out[1].assignment,
-        Assignment::Assigned {
-            project: "beta".into()
-        }
-    );
+    assert_eq!(out[0].assignment, projects(&["alpha"]));
+    assert_eq!(out[1].assignment, projects(&["beta"]));
     assert_eq!(out[2].assignment, Assignment::Unassigned);
 }
 
 #[test]
-fn match_ignores_case_and_keeps_callers_id() {
-    let out = assign(&fixture(), &repos(&["EXAMPLE/Alpha-Core"])).unwrap();
-    assert_eq!(out[0].repository, "EXAMPLE/Alpha-Core");
-    assert_eq!(
-        out[0].assignment,
-        Assignment::Assigned {
-            project: "alpha".into()
-        }
-    );
+fn a_repository_held_by_several_projects_lists_all_of_them() {
+    let out = assign(&fixture(), &repos(&["example/alpha-core"])).unwrap();
+    assert_eq!(out[0].assignment, projects(&["alpha", "alpha-docs"]));
+}
+
+#[test]
+fn match_ignores_owner_and_case_and_keeps_callers_id() {
+    let out = assign(&fixture(), &repos(&["Other/Alpha-Core"])).unwrap();
+    assert_eq!(out[0].repository, "Other/Alpha-Core");
+    assert_eq!(out[0].assignment, projects(&["alpha", "alpha-docs"]));
 }
 
 #[test]
@@ -62,35 +59,16 @@ fn missing_file_is_unavailable_not_empty() {
 }
 
 #[test]
-fn malformed_and_unknown_fields_are_refused() {
-    let dir = std::env::temp_dir().join(format!("pi-dir-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    for (name, body) in [
-        ("bad.json", "not json"),
-        ("extra.json", r#"[{"project":"a","repositories":[],"x":1}]"#),
+fn malformed_or_shapeless_answers_are_refused() {
+    for body in [
+        "not json",
+        "[]",
+        "{}",
+        r#"{"projects": []}"#,
+        r#"{"projects": {"a": {"default_repo": "x"}}}"#,
     ] {
-        let p = dir.join(name);
-        std::fs::write(&p, body).unwrap();
-        assert!(FileDirectory(p).entries().is_err(), "{name}");
+        assert!(parse(body.as_bytes()).is_err(), "{body}");
     }
-}
-
-struct Fixed(Vec<DirectoryEntry>);
-impl ProjectDirectory for Fixed {
-    fn entries(
-        &self,
-    ) -> Result<Vec<DirectoryEntry>, portfolio_app::project_directory::DirectoryUnavailable> {
-        Ok(self.0.clone())
-    }
-}
-
-#[test]
-fn repository_under_two_projects_is_refused() {
-    let e = |p: &str| DirectoryEntry {
-        project: p.into(),
-        repositories: vec!["example/x".into()],
-    };
-    assert!(assign(&Fixed(vec![e("a"), e("b")]), &repos(&["example/x"])).is_err());
-    // the same project listing it twice is not a contradiction
-    assert!(assign(&Fixed(vec![e("a"), e("a")]), &repos(&["example/x"])).is_ok());
+    // An empty but well-formed board is a real, empty list.
+    assert!(parse(br#"{"projects": {}}"#).unwrap().is_empty());
 }

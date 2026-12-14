@@ -3,11 +3,11 @@
 //! A repository the directory does not list is `Unassigned`, never assigned by PI (D9). The port has
 //! no write method, so a write cannot be expressed here.
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-/// One board project and the repositories it maps to. Read-only data; the adapter decides transport.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
+/// One board project and the repositories it maps to (by the board's own repo names, paths dropped).
+/// Read-only data; the adapter decides transport.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DirectoryEntry {
     pub project: String,
     pub repositories: Vec<String>,
@@ -30,19 +30,40 @@ impl ProjectDirectory for Vec<DirectoryEntry> {
     }
 }
 
-/// Parse an exported directory file: a JSON array, unknown fields refused. A directory that lists one
-/// repository under two projects is refused here, so no caller can hold a contradictory one.
+#[derive(Deserialize)]
+struct BoardProject {
+    repos: BTreeMap<String, serde_json::Value>,
+}
+
+#[derive(Deserialize)]
+struct BoardProjects {
+    projects: BTreeMap<String, BoardProject>,
+}
+
+/// Parse the board's own `board_projects` answer (`{projects: {name: {repos: {repo: [paths]}}}}`; other
+/// keys such as `repos`, `status` and `repo_flags` are not read). A missing `projects` map or a project
+/// without `repos` is refused, never read as an empty board. A repository may belong to many projects
+/// (path-scoped ownership), so that is not an error.
 pub fn parse(bytes: &[u8]) -> Result<Vec<DirectoryEntry>, DirectoryUnavailable> {
-    let entries: Vec<DirectoryEntry> =
+    let all: BoardProjects =
         serde_json::from_slice(bytes).map_err(|e| DirectoryUnavailable(format!("parse: {e}")))?;
-    assign(&entries, &[])?;
-    Ok(entries)
+    Ok(all
+        .projects
+        .into_iter()
+        .map(|(project, p)| DirectoryEntry {
+            project,
+            repositories: p.repos.into_keys().collect(),
+        })
+        .collect())
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum Assignment {
-    Assigned { project: String },
+    /// Every board project that lists the repository, sorted.
+    Assigned {
+        projects: Vec<String>,
+    },
     Unassigned,
 }
 
@@ -53,36 +74,37 @@ pub struct RepoAssignment {
     pub assignment: Assignment,
 }
 
-/// GitHub names compare case-insensitively; the key is only for matching, output keeps the caller's id.
+/// The board names repositories without an owner and GitHub names compare case-insensitively, so the
+/// match key is the lowercase name after the last `/`. It is only for matching; output keeps the
+/// caller's id. Two owners with the same repository name would match the same board entry.
 fn key(repository: &str) -> String {
-    repository.to_ascii_lowercase()
+    repository
+        .rsplit('/')
+        .next()
+        .unwrap_or(repository)
+        .to_ascii_lowercase()
 }
 
-/// Place each repository, in the order given, against the directory. A repository listed under two
-/// projects is a contradiction in the authority and is refused, not resolved by PI.
+/// Place each repository, in the order given, against the directory. A repository no project lists is
+/// `Unassigned`; PI never assigns one (D9).
 pub fn assign(
     directory: &dyn ProjectDirectory,
     repositories: &[String],
 ) -> Result<Vec<RepoAssignment>, DirectoryUnavailable> {
-    let mut owner: BTreeMap<String, String> = BTreeMap::new();
+    let mut owners: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for e in directory.entries()? {
         for r in &e.repositories {
-            if let Some(prev) = owner.insert(key(r), e.project.clone()) {
-                if prev != e.project {
-                    return Err(DirectoryUnavailable(format!(
-                        "repository {r} is listed under projects {prev} and {}",
-                        e.project
-                    )));
-                }
-            }
+            owners.entry(key(r)).or_default().insert(e.project.clone());
         }
     }
     Ok(repositories
         .iter()
         .map(|r| RepoAssignment {
             repository: r.clone(),
-            assignment: owner.get(&key(r)).map_or(Assignment::Unassigned, |p| {
-                Assignment::Assigned { project: p.clone() }
+            assignment: owners.get(&key(r)).map_or(Assignment::Unassigned, |p| {
+                Assignment::Assigned {
+                    projects: p.iter().cloned().collect(),
+                }
             }),
         })
         .collect())
