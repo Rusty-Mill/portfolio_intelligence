@@ -18,7 +18,25 @@ Give the code graph resolved edges for Rust by reading an index that an operator
 
 ## 3. Proposed shape
 
-**Input.** `portfolio-cli scip-graph-build SOURCE_BUNDLE SCIP_INDEX GRAPH_JSON [--now RFC3339]`. The source bundle (`portfolio-source-bundle-v1`, already carries repository ID, exact commit and file texts) supplies identity; the `.scip` file supplies resolution. This is the D101 export pattern: two operator-supplied files, no network. The commit is therefore still what the operator says it is, as for `code-bundle`.
+**Input.** `portfolio-cli scip-graph-build SOURCE_BUNDLE SCIP_INDEX PROVENANCE_JSON GRAPH_JSON [--now RFC3339]`: three operator-supplied files, no network (D101 pattern). The source bundle (`portfolio-source-bundle-v1`) pins repository, commit and the `.rs` files; the `.scip` file supplies resolution; the **provenance record** (section 3a) binds the exact index bytes to that bundle. The bundle alone pins itself, not the index, so no edge is trusted on the bundle's say-so.
+
+### 3a. Provenance boundary (fail closed)
+
+Problem: an older index with the same paths, and no `text`, would otherwise pass every path check and be stamped current for a different commit; equal text in one file proves nothing about cross-file resolution; `tool_info` is self-reported by the producer, so it is not provenance.
+
+Record `portfolio-scip-provenance-v1`, written by the operator who ran the indexer, unknown fields refused: `{contract, repository_id, commit, index_sha256, bundle_digest, tool: {name, version}, produced_by, produced_at}`.
+
+- `index_sha256` is SHA-256 of the exact `.scip` bytes. PI recomputes it and refuses a mismatch, so the record names one index and an edited or swapped index cannot ride on it.
+- `bundle_digest` is SHA-256 over the bundle's repository ID, commit and the full sorted list of `(path, sha256(text))` of **every** file in it (the `files` identity the graph already computes, CODE-GRAPH.md). PI recomputes it from the bundle and refuses a mismatch. This is a whole-tree binding, not per document, so a change to any `.rs` file between the two commits changes it; one file's text matching proves nothing and is not used as proof.
+- `repository_id` and `commit` must equal the bundle's. `tool` is recorded in the graph and checked against the owner's allow-list, but is never evidence of provenance.
+
+States, shown in the graph, every answer and the exit code:
+
+- **`attested`**: record present and all three bindings match. Edges are labelled as produced by the named external indexer, per the operator's attestation. Only this state can be `fresh` or `complete`.
+- **`unbound`**: no record, or `scip-graph-build` run with `--allow-unbound` (the default is to refuse, exit 1, nothing written). Edges are written, marked unverified, never `fresh` or `complete`, always exit 2.
+- Any binding mismatch is exit 1 with nothing written, never downgraded to `unbound`.
+
+Residual, stated plainly: the record is still the operator's claim. PI proves the index, record and bundle belong together, not that the indexer ran on that checkout; a forged record whose digests match the files passes as `attested`, which is why the label says attested and the same trust as `code-bundle`'s commit applies. Also, the bundle holds `.rs` files only, so `Cargo.toml`, `Cargo.lock`, features and toolchain, which also steer resolution, are not covered by `bundle_digest`. A later contract may add a manifest digest; it is not proposed here.
 
 **Decoder.** Std-only protobuf wire reader (varint, length-delimited, 32-bit and 64-bit skips), in `portfolio_domain` beside `code.rs`, pure with no I/O (D7). It reads only the fields in section 2 and skips every unknown field, as the proto format intends. No recursion, so nesting cannot overflow the stack.
 
@@ -30,9 +48,11 @@ Give the code graph resolved edges for Rust by reading an index that an operator
 
 ## 4. Trust and failure rules (proposed)
 
-Fail closed, nothing written, exit 1: not protobuf or truncated; an index over a size cap; documents, occurrences or string lengths over caps; a negative or inverted range; `tool_info.name` not on an allow-list (set by the owner, initially rust-analyzer); a document path that is absolute, has `..` or is repeated. Exit 2 (valid but partial), each recorded as a gap: a bundle `.rs` file with no index document (stale or partial index); an index document whose path is not in the bundle; text in the index that disagrees with the bundle's text, when `text` is present; a symbol string that cannot be mapped. Any one gap makes the answer not `complete`. The answer says the edges came from an external indexer run outside PI, and a mismatching `--current` commit is `stale`, as now. A clean index never claims exhaustive callers: macros, trait dispatch and anything the indexer skipped can still be absent without a gap, so `complete` keeps its meaning of "no recorded gap".
+Fail closed, nothing written, exit 1: not protobuf or truncated; an index over a size cap; documents, occurrences or string lengths over caps; a negative or inverted range; `tool_info.name` not on an allow-list (set by the owner, initially rust-analyzer); a document path that is absolute, has `..` or is repeated. Exit 2 (valid but partial), each recorded as a gap: a bundle `.rs` file with no index document (stale or partial index); an index document whose path is not in the bundle; text in the index that disagrees with the bundle's text, when `text` is present (an extra check only, never proof of binding; most indexes may omit `text`); a symbol string that cannot be mapped. Any one gap makes the answer not `complete`. The answer says the edges came from an external indexer run outside PI, and a mismatching `--current` commit is `stale`, as now. The provenance checks of section 3a run first; with `unbound` or any mismatch nothing below can make an answer current. A clean index never claims exhaustive callers: macros, trait dispatch and anything the indexer skipped can still be absent without a gap, so `complete` keeps its meaning of "no recorded gap".
 
 ## 5. Tests (when code is approved)
+
+**Two-commit provenance fixture** (hand-built bytes, `text` omitted from every document): commits C1 and C2 with identical paths `a.rs` and `b.rs`; `a.rs` has the same text in both, `b.rs` moves a function so a call's target line differs. Index I1 is built for C1 (hand-written). Bundles B1 and B2 are the two commits. Cases: (1) I1 + B1 + record(C1, sha(I1), digest(B1)) is `attested`, `fresh` against C1, complete if no gaps. (2) I1 + B2 + the same record: refuse, `bundle_digest` mismatch, although every path matches and `a.rs` is identical. (3) I1 + B2 + record(C2, sha(I1), digest(B2)): passes by design as `attested` and is documented as the residual forgery case, with the assertion that the label says `attested`, not verified. (4) I1 + B1 + record with another index digest: refuse, `index_sha256` mismatch. (5) I1 + B1 and no record: refuse; with `--allow-unbound` it writes `unbound` edges, never `fresh` or `complete`, exit 2. (6) record commit differs from the bundle's: refuse. Further cases:
 
 Hand-built tiny SCIP byte fixtures (written in the test, no external tool) for: the happy path; unknown fields skipped; truncated varint; length past the end; oversize caps; foreign tool name; duplicate and traversal paths; missing and extra documents; inverted range; `local` symbols; enclosing-range attribution and its fallback; byte-identical rebuild. A second fixture from a real rust-analyzer run on this repository, produced by the operator, after the spike.
 
@@ -42,12 +62,13 @@ Code: a decoder of about a few hundred lines plus the mapping, in the size class
 
 ## 7. Decisions for the owner
 
-1. **Spike gate.** May the operator produce one index of this repository with rust-analyzer (an operator action on their machine; PI and agents run nothing) so the fixture can be inspected before any code is approved? Recommended: yes, it settles section 2's unknowns, which decide whether attribution works at all. The alternative is to approve code on assumptions.
-2. **Contract.** Additive `resolution` value in v1, or a v2 graph (D21)? Recommended: decide after the spike shows what the index really carries.
-3. **Tool allow-list.** rust-analyzer only, or any indexer that emits SCIP? Recommended: rust-analyzer only, by name and version.
+1. **Provenance boundary (blocker from review of this note).** Approve section 3a as the design: record bound to exact index bytes and whole-bundle digest, `attested` versus `unbound`, refuse by default. Recommended: yes. The alternative named in review, keeping all edges explicitly unverified with no record at all, is what `unbound` already provides, so it stays available behind a flag.
+2. **Spike gate.** May the operator produce one index of this repository with rust-analyzer (an operator action on their machine; PI and agents run nothing) so the fixture can be inspected before any code is approved? Recommended: yes, it settles section 2's unknowns, which decide whether attribution works at all. The alternative is to approve code on assumptions.
+3. **Contract.** Additive `resolution` value in v1, or a v2 graph (D21)? Recommended: decide after the spike shows what the index really carries.
+4. **Tool allow-list.** rust-analyzer only, or any indexer that emits SCIP? Recommended: rust-analyzer only, by name and version.
 
 Approval of this note would not authorize code; that is a separate step, as with every slice (D141, D149).
 
 ## 8. Spike (proposed, after decision 1)
 
-Operator runs `rust-analyzer scip` on this repository at a pinned commit, and gives the `.scip` file as a fixture. We then check, on the real file: tool name and version, whether typed or packed ranges are used, whether enclosing ranges and `enclosing_symbol` are set, how Rust symbols and macros are spelled, whether `Generated` and `Test` roles appear, and index size against the proposed caps. The result is written up before any code is proposed.
+Operator runs `rust-analyzer scip` on this repository at a pinned commit, writes the provenance record for it, and gives both as a fixture. We then check, on the real file: tool name and version, whether typed or packed ranges are used, whether enclosing ranges and `enclosing_symbol` are set, how Rust symbols and macros are spelled, whether `Generated` and `Test` roles appear, and index size against the proposed caps. The result is written up before any code is proposed.
