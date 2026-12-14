@@ -43,7 +43,12 @@ fn board(t: &Scripted) -> BoardHttp<&Scripted> {
 fn reads_the_project_list_from_the_one_operation_url() {
     let t = scripted(200, ANSWER);
     let b = board(&t);
-    assert_eq!(b.fetch().unwrap(), ANSWER.as_bytes());
+    // What is saved is rebuilt from the fields PI reads, not the board's bytes.
+    let saved = String::from_utf8(b.fetch().unwrap()).unwrap();
+    assert_eq!(
+        saved,
+        r#"{"projects":{"alpha":{"repos":{"r":[]}}},"repo_flags":{}}"#
+    );
     assert_eq!(b.entries().unwrap()[0].project, "alpha");
     assert!(t
         .seen
@@ -58,6 +63,8 @@ fn every_failure_is_unavailable_and_leaks_nothing() {
     // The same token with JSON escapes: no raw match, but it decodes to the token.
     let escaped = format!(r#"{{"projects": {{}}, "x": "\u0073{}"}}"#, &TOKEN[1..]);
     let in_key = format!(r#"{{"projects": {{}}, "{TOKEN}": 1}}"#);
+    // Not representable as a JSON value: the scan cannot run, so the answer is refused, not trusted.
+    let unscannable = r#"{"projects": {}, "n": 1e999}"#.to_string();
     let nested = format!(r#"{{"projects": {{}}, "a": [{{"b": "pre-{TOKEN}-post"}}]}}"#);
     let cases = [
         scripted(401, ANSWER),
@@ -68,6 +75,7 @@ fn every_failure_is_unavailable_and_leaks_nothing() {
         scripted(200, &escaped),
         scripted(200, &in_key),
         scripted(200, &nested),
+        scripted(200, &unscannable),
         Scripted {
             reply: Err(()),
             seen: RefCell::default(),
@@ -155,5 +163,31 @@ fn the_url_must_be_a_plain_https_root_and_the_token_plain_text() {
     assert_eq!(
         format!("{:?}", BoardToken::new(TOKEN.into()).unwrap()),
         "BoardToken([REDACTED])"
+    );
+}
+
+#[test]
+fn a_hidden_duplicate_member_is_never_saved() {
+    // The earlier member echoes the token with JSON escapes; the later one replaces it in any decoded
+    // map, so a scan of the decoded value sees only the harmless one. Only rebuilt fields are saved.
+    let body = format!(
+        r#"{{"projects": {{"alpha": {{"repos": {{"r": []}}}}}}, "x": "\u0073{}", "x": "harmless"}}"#,
+        &TOKEN[1..]
+    );
+    let t = scripted(200, &body);
+    let saved = String::from_utf8(board(&t).fetch().unwrap()).unwrap();
+    assert!(!saved.contains(TOKEN) && !saved.contains("harmless") && !saved.contains("\\u0073"));
+    assert!(saved.contains("alpha"));
+}
+
+#[test]
+fn slugs_survive_the_rebuild_and_unknown_members_do_not() {
+    let body = r#"{"projects": {"a": {"default_repo": "x", "repos": {"x": ["docs"]}, "extra": 1}},
+        "repo_flags": {"a": [{"repo": "x", "slug": "o/x", "state": "archived", "more": true}]}, "status": {"a": "paused"}}"#;
+    let t = scripted(200, body);
+    let saved = String::from_utf8(board(&t).fetch().unwrap()).unwrap();
+    assert_eq!(
+        saved,
+        r#"{"projects":{"a":{"repos":{"x":[]}}},"repo_flags":{"a":[{"repo":"x","slug":"o/x"}]}}"#
     );
 }

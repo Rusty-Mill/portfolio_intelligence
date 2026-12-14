@@ -5,6 +5,8 @@ use std::{os::unix::fs::PermissionsExt, path::Path, process::Command};
 
 const TOKEN: &str = "synthetic-board-token";
 const BODY: &str = r#"{"projects":{"alpha":{"default_repo":"r","repos":{"r":[]}}}}"#;
+/// What is saved: rebuilt from the fields PI reads, not the board's bytes.
+const SAVED: &str = r#"{"projects":{"alpha":{"repos":{"r":[]}}},"repo_flags":{}}"#;
 
 fn fake_curl(dir: &Path, status: u16, body: &str) -> std::path::PathBuf {
     let canned = format!("HTTP/1.1 {status} X\r\ncontent-type: application/json\r\n\r\n{body}");
@@ -53,7 +55,10 @@ fn saves_the_answer_and_a_failed_run_keeps_the_previous_file() {
     std::fs::create_dir_all(&dir).unwrap();
     let o = run(&dir, &fake_curl(&dir, 200, BODY), &SET);
     assert!(o.status.success(), "{}", text(&o));
-    assert_eq!(std::fs::read_to_string(dir.join("out.json")).unwrap(), BODY);
+    assert_eq!(
+        std::fs::read_to_string(dir.join("out.json")).unwrap(),
+        SAVED
+    );
     assert!(!text(&o).contains(TOKEN));
     for (status, body) in [
         (401, BODY),
@@ -72,7 +77,10 @@ fn saves_the_answer_and_a_failed_run_keeps_the_previous_file() {
             !t.contains(TOKEN) && !t.contains("board.example.test"),
             "{t}"
         );
-        assert_eq!(std::fs::read_to_string(dir.join("out.json")).unwrap(), BODY);
+        assert_eq!(
+            std::fs::read_to_string(dir.join("out.json")).unwrap(),
+            SAVED
+        );
     }
 }
 
@@ -96,5 +104,23 @@ fn refuses_without_both_variables_or_with_a_non_https_url() {
     let ok = [("MILL_BOARD_URL", "http://127.0.0.1:8787"), SET[1]];
     let o = run(&dir, &curl, &ok);
     assert!(o.status.success(), "{}", text(&o));
-    assert_eq!(std::fs::read_to_string(dir.join("out.json")).unwrap(), BODY);
+    assert_eq!(
+        std::fs::read_to_string(dir.join("out.json")).unwrap(),
+        SAVED
+    );
+}
+
+#[test]
+fn a_hidden_duplicate_echo_is_not_written_to_disk() {
+    let dir = std::env::temp_dir().join(format!("board-fetch-dup-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let body = format!(
+        r#"{{"projects":{{"alpha":{{"repos":{{"r":[]}}}}}},"x":"\u0073{}","x":"harmless"}}"#,
+        &TOKEN[1..]
+    );
+    let o = run(&dir, &fake_curl(&dir, 200, &body), &SET);
+    assert!(o.status.success(), "{}", text(&o));
+    let saved = std::fs::read_to_string(dir.join("out.json")).unwrap();
+    assert_eq!(saved, SAVED);
+    assert!(!saved.contains(TOKEN) && !saved.contains("harmless"));
 }

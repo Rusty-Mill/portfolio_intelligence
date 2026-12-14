@@ -6,7 +6,7 @@
 //! carries the token, the URL or a response body.
 use crate::github::{loopback_http, CurlTransport};
 use portfolio_app::project_directory::{
-    parse, DirectoryEntry, DirectoryUnavailable, ProjectDirectory,
+    canonical, parse, DirectoryEntry, DirectoryUnavailable, ProjectDirectory,
 };
 use std::fmt;
 
@@ -142,7 +142,7 @@ impl<T: BoardTransport> BoardHttp<T> {
         })
     }
 
-    /// The raw answer, checked to parse as a board answer, for saving as the `directory` source file.
+    /// The board answer rebuilt from the fields PI reads, for saving as the `directory` source file.
     ///
     /// # Errors
     /// On a transport failure, a non-200 status, a body that echoes the token, or one that is not a
@@ -160,17 +160,20 @@ impl<T: BoardTransport> BoardHttp<T> {
             )));
         }
         let token = self.token.bearer().as_bytes();
-        let decoded: Option<serde_json::Value> = serde_json::from_slice(&r.body).ok();
-        let needle = self.token.bearer();
-        if r.body.windows(token.len()).any(|w| w == token)
-            || decoded.as_ref().is_some_and(|v| echoes(v, needle))
+        // Fail closed: a body that cannot be decoded is refused, never waved through unchecked.
+        let decoded: serde_json::Value = serde_json::from_slice(&r.body)
+            .map_err(|_| unavailable("the board answer is not a project list"))?;
+        if r.body.windows(token.len()).any(|w| w == token) || echoes(&decoded, self.token.bearer())
         {
             return Err(unavailable(
                 "the board answer echoed the token and was refused",
             ));
         }
-        parse(&r.body).map_err(|_| unavailable("the board answer is not a project list"))?;
-        Ok(r.body)
+        let entries =
+            parse(&r.body).map_err(|_| unavailable("the board answer is not a project list"))?;
+        // What is saved is rebuilt from the fields PI reads, not the board's bytes: a duplicate or
+        // unknown member the scan above cannot see is never written to disk.
+        Ok(canonical(&entries))
     }
 }
 
