@@ -5,16 +5,24 @@ use portfolio_adapters::github::CurlTransport;
 use std::{
     os::unix::fs::PermissionsExt,
     path::PathBuf,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Mutex, MutexGuard,
+    },
 };
 
 const TOKEN: &str = "synthetic-board-token";
 const URL: &str = "https://board.example.test/api/board_projects";
 const OK: &str = "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\r\n{\"projects\":{}}";
 
-struct Fake(PathBuf);
+/// Tests share one process: a fork while another test holds the script's write fd makes exec fail
+/// with "text file busy", so each `Fake` holds this lock for its whole life.
+static SERIAL: Mutex<()> = Mutex::new(());
+
+struct Fake(PathBuf, #[allow(dead_code)] MutexGuard<'static, ()>);
 impl Fake {
     fn new(canned: &str, exit: i32) -> Self {
+        let guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         static N: AtomicU64 = AtomicU64::new(0);
         let dir = std::env::temp_dir().join(format!(
             "board-curl-{}-{}",
@@ -30,7 +38,7 @@ impl Fake {
         let program = dir.join("curl");
         std::fs::write(&program, script).unwrap();
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-        Self(dir)
+        Self(dir, guard)
     }
     fn read(&self, name: &str) -> String {
         std::fs::read_to_string(self.0.join(name)).unwrap()
@@ -118,6 +126,7 @@ fn plain_http_goes_only_to_a_literal_loopback_address_and_never_through_a_proxy(
     let argv = f.read("argv");
     assert_eq!(proto_of(&argv), "=https");
     assert!(!argv.contains("--noproxy"));
+    drop(f);
     // Any other plain-http target never reaches curl.
     for url in [
         "http://board.example.test/api/board_projects",
