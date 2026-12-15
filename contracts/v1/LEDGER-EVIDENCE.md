@@ -19,4 +19,4 @@ Parsing is `portfolio_adapters::ledger_export::parse_export_v1`; failures are `M
 
 ## Store
 
-[`EvidenceSqliteStore`](../../crates/portfolio-adapters/src/evidence_store.rs) keeps validated refs in its own SQLite file; layout in [PERSISTENCE.md](../v2/PERSISTENCE.md#ledger-evidence-store). Append-only; the tool never updates or deletes. Reads are bound to the current grant (D43).
+[`EvidenceSqliteStore`](../../crates/portfolio-adapters/src/evidence_store.rs) keeps validated refs in its own SQLite file; layout in [PERSISTENCE.md](../v2/PERSISTENCE.md#ledger-evidence-store). Append-only; the tool never updates or deletes. Reads are bound to the current grant (D43). Operators feed it with `portfolio-cli evidence-import DATABASE BINDING SCOPE_ID EXPORT_JSON` (v1 exports only) and read it with `evidence-read`.
