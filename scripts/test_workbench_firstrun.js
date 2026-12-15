@@ -1,4 +1,4 @@
-// Browser test (U8): the first-run explanation on a thin snapshot. Run by hand:  node scripts/test_workbench_firstrun.js
+// Browser test (U8): the first-run explanation on a thin snapshot and the Unassigned list. Run by hand:  node scripts/test_workbench_firstrun.js
 const { chromium } = require("playwright");
 const assert = require("assert");
 const fs = require("fs");
@@ -35,5 +35,13 @@ async function overview(browser, bundle) {
   const rich = await overview(browser, make({ partial: false, projects: [{ id: "a", label: "A", kind: "project" }, { id: "b", label: "B", kind: "project" }],
     sources: [{ id: "registry", label: "Registry", kind: "registry", observed_at: null, cutoff: "k", state: "complete", gaps: [] }, { id: "act", label: "Activity", kind: "activity", observed_at: "2026-12-01T00:00:00Z", cutoff: null, state: "complete", gaps: [] }] }));
   assert(!rich.includes("Why this snapshot looks empty"), "no explanation on a populated snapshot");
+  const none = await overview(browser, make({ unassigned: null }));
+  assert(none.includes("No board directory source was named") && !none.includes("unassigned ("), "null is not everything unassigned");
+  const rows = [{ repository: "o/a", state: "assigned", projects: ["Alpha"] }, { repository: "o/b", state: "unverified", projects: ["Beta", "Gamma"] }, { repository: "o/c", state: "unassigned" }];
+  const some = await overview(browser, make({ unassigned: { source: "registry", repositories: rows } }));
+  assert(some.includes("unassigned (1)") && some.includes("unverified (1)") && some.includes("assigned (1)") && some.includes("o/c") && some.includes("Beta, Gamma"), "rows grouped by state");
+  assert(some.indexOf("unassigned (1)") < some.indexOf("unverified (1)"), "unassigned first");
+  const empty = await overview(browser, make({ unassigned: { source: "registry", repositories: [] } }));
+  assert(empty.includes("No visible repositories to check"), "empty list is real");
   await browser.close(); console.log("ok");
 })().catch((e) => { console.error(e); process.exit(1); });

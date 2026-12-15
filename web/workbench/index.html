@@ -157,8 +157,24 @@ function renderOverview(box) {
   box.append(el("h3", "Needs a person"), el("p", "Grouped by kind in a fixed order. Not ranked by importance.", "dim"));
   if (notes.length === 0) box.append(el("p", "Nothing here needs a person in this snapshot.", "empty"));
   notes.forEach((n) => { const r = el("div", undefined, "row"); r.append(badge(n.kind), el("span", " " + n.text + " ")); const a = el("a", n.to); a.tabIndex = 0; a.onclick = () => go(n.to); a.onkeydown = (e) => { if (e.key === "Enter") go(n.to); }; r.append(a); box.append(r); });
+  unassignedList(box);
   box.append(el("h3", "Sources")); sources.forEach((s) => box.append(sourceRow(s)));
   firstRun(box, projects, sources);
+}
+// Repositories against the board's project list. null means no directory source was named: say so, never "everything unassigned".
+const OWNERSHIP = { unassigned: "No project on the board names this repository.", unverified: "The board has a candidate by name only, with no owner. Not claimed.", assigned: "The board names this exact repository." };
+function unassignedList(box) {
+  const u = read("unassigned"); box.append(el("h3", "Unassigned repositories"));
+  if (!u) { box.append(el("p", "No board directory source was named, so ownership is not checked here. That is not the same as every repository being unassigned.", "dim")); return; }
+  const src = read("sources").find((s) => s.id === u.source);
+  box.append(el("p", `Checked against ${src ? src.label : u.source}. PI assigns nothing; the board owns assignment. Sorted by name.`, "dim"));
+  if (u.repositories.length === 0) { box.append(el("p", "No visible repositories to check.", "empty")); return; }
+  ["unassigned", "unverified", "assigned"].forEach((st) => {
+    const rows = u.repositories.filter((r) => r.state === st);
+    if (rows.length === 0) return;
+    box.append(el("h4", `${st} (${rows.length})`), el("p", OWNERSHIP[st], "dim"));
+    rows.forEach((r) => { const d = el("div", undefined, "row"); d.append(el("strong", r.repository)); if (r.projects && r.projects.length) d.append(el("span", " " + r.projects.join(", "), "dim")); box.append(d); });
+  });
 }
 // Plain guidance for a thin snapshot (U8, D124): says what the page is for and what this one lacks. No action buttons.
 function firstRun(box, projects, sources) {
