@@ -2,10 +2,19 @@
 
 Feeds the What-if view (D124, D126). Contract: [WORKBENCH](../contracts/v2/WORKBENCH.md), factors: [PRIORITIZATION](../contracts/v1/PRIORITIZATION.md). Advisory only: nothing is written to Mill Board.
 
-## Make the blank file
-`python3 -I scripts/priorities_template.py PROJECTS.json > priorities.json`
+## Make a blank draft (never over your real file)
+`(set -C; python3 -I scripts/priorities_template.py PROJECTS.json > priorities.draft.json)`
 
-`PROJECTS.json` is any JSON with `projects[].id` (the live bundle, or `fixtures/portfolio-v1.json`). Each project becomes one assessment with all ten factors `unknown`. Check it with `portfolio-cli priorities-report priorities.json`.
+`set -C` (noclobber) makes the shell refuse to overwrite: if `priorities.draft.json` exists the command fails and touches nothing. Never redirect to `priorities.json`, since `>` truncates it before Python runs. The generator only prints to stdout and writes no file itself. If it fails (bad input), delete the empty draft.
+
+`PROJECTS.json` is any JSON with `projects[].id` (the live bundle, or `fixtures/portfolio-v1.json`). Each project becomes one assessment with all ten factors `unknown`. Check a draft with `portfolio-cli priorities-report priorities.draft.json`.
+
+## Reconcile with an existing priorities.json
+Your existing assessments are the source of truth; the draft only shows which projects are missing.
+1. List the draft's subjects and your file's subjects (`"subject"` lines) and compare.
+2. For each project missing from `priorities.json`, copy that one assessment block from the draft into `assessments`. Never paste a draft block over an existing subject: it would reset your judgements to unknown. Each subject may appear once.
+3. Leave `config`, `graph`, `scenarios` and `stale_subjects` as they are. Ignore the draft's placeholders.
+4. Run `portfolio-cli priorities-report priorities.json`; it refuses duplicates and unknown fields.
 
 ## What to judge, per project
 Replace a factor's `{"state":"unknown",...}` with:
