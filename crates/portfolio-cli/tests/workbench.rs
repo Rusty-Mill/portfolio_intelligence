@@ -1806,3 +1806,106 @@ fn the_board_directory_marks_visible_repositories_it_does_not_list_unassigned() 
         assert!(page.is_empty(), "{n}");
     }
 }
+
+#[test]
+fn feed_script_turns_saved_exports_into_a_knowledge_view() {
+    let dir = std::env::temp_dir().join(format!("wb-feed-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let k = dir.join("exports/knowledge/open");
+    std::fs::create_dir_all(&k).unwrap();
+    std::fs::create_dir_all(dir.join("exports/memory")).unwrap();
+    std::fs::copy(EXPORT, k.join("conversations.json")).unwrap();
+    std::fs::write(k.join("note.md"), "# Note\n\nA saved note.\n").unwrap();
+    std::fs::copy(SEARCH, dir.join("exports/memory/notes.json")).unwrap();
+    let (db, _) = publish(&dir, true);
+    let policy = r#"{"contract":"portfolio-read-policy-v2","sources":[],"knowledge_scopes":["open"],"memory_scopes":["notes"]}"#;
+    let pp = dir.join("feed.policy.json");
+    std::fs::write(&pp, policy).unwrap();
+    let run = |ex: &str| {
+        Command::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../scripts/knowledge_feed.sh"
+        ))
+        .args([
+            env!("CARGO_BIN_EXE_portfolio-cli"),
+            pp.to_str().unwrap(),
+            dir.join(ex).to_str().unwrap(),
+            dir.join("out").to_str().unwrap(),
+        ])
+        .output()
+        .unwrap()
+    };
+    let o = run("exports");
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let (_, page) = build_policy(
+        &dir,
+        &db,
+        policy,
+        "feed",
+        Some(&dir.join("out/knowledge.sources.json")),
+    );
+    let b = bundle(&page);
+    assert_eq!(b["knowledge"]["documents"]["scopes"][0]["scope"], "open");
+    assert!(!b["knowledge"]["memories"]["listing"]["memories"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    // Two memory files cannot both be the one memory source: refused, not guessed.
+    std::fs::copy(SEARCH, dir.join("exports/memory/other.json")).unwrap();
+    assert!(!run("exports").status.success());
+    // Missing export directory: an empty manifest, so the view stays honestly empty.
+    std::fs::create_dir_all(dir.join("none")).unwrap();
+    assert!(run("none").status.success());
+    let m = std::fs::read_to_string(dir.join("out/knowledge.sources.json")).unwrap();
+    assert!(m.contains(r#""sources":[]"#));
+}
+
+#[test]
+fn feed_script_keeps_last_good_output_on_failure_and_never_writes_through_links() {
+    let dir = std::env::temp_dir().join(format!("wb-feed2-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let ex = dir.join("exports");
+    let out = dir.join("out");
+    std::fs::create_dir_all(ex.join("knowledge/open")).unwrap();
+    std::fs::create_dir_all(ex.join("memory")).unwrap();
+    std::fs::create_dir_all(&out).unwrap();
+    std::fs::copy(EXPORT, ex.join("knowledge/open/conversations.json")).unwrap();
+    std::fs::copy(SEARCH, ex.join("memory/notes.json")).unwrap();
+    let pp = dir.join("p.json");
+    std::fs::write(&pp, r#"{"contract":"portfolio-read-policy-v2","sources":[],"knowledge_scopes":["open"],"memory_scopes":["notes"]}"#).unwrap();
+    // An output name that links to an input must be replaced, not written through.
+    let input = ex.join("memory/notes.json");
+    let before = std::fs::read(&input).unwrap();
+    std::os::unix::fs::symlink(&input, out.join("memory.json")).unwrap();
+    let run = || {
+        Command::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../scripts/knowledge_feed.sh"
+        ))
+        .args([
+            env!("CARGO_BIN_EXE_portfolio-cli"),
+            pp.to_str().unwrap(),
+            ex.to_str().unwrap(),
+            out.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap()
+    };
+    assert!(run().status.success());
+    assert_eq!(std::fs::read(&input).unwrap(), before, "input untouched");
+    assert!(!out.join("memory.json").is_symlink());
+    assert!(
+        !out.join("knowledge.db").exists(),
+        "all-scope database is not published"
+    );
+    let good = std::fs::read(out.join("memory.json")).unwrap();
+    // A malformed memory export fails the run and leaves the previous generation intact.
+    std::fs::write(&input, "not json").unwrap();
+    assert!(!run().status.success());
+    assert_eq!(std::fs::read(out.join("memory.json")).unwrap(), good);
+    assert!(std::fs::read_dir(&out).unwrap().all(|e| !e
+        .unwrap()
+        .file_name()
+        .to_string_lossy()
+        .starts_with(".stage")));
+}
