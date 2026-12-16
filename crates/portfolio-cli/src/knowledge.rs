@@ -130,6 +130,43 @@ pub fn read(
     )
 }
 
+/// `evidence-import DATABASE BINDING SCOPE_ID EXPORT_JSON` (U6 feed, D100/D101): append one operator-supplied
+/// `ledger-evidence-export-v1` file to the local evidence store under `binding`, all or nothing. The export's
+/// scope must equal `SCOPE_ID`. Re-importing the same file adds nothing; a changed ref is refused.
+pub fn import_evidence(
+    database: &str,
+    binding: &str,
+    scope_id: &str,
+    input: &str,
+) -> Result<Value> {
+    if binding.is_empty() {
+        return Err("BINDING must not be empty".into());
+    }
+    const MAX_BYTES: u64 = 16 * 1024 * 1024;
+    let mut bytes = Vec::new();
+    std::fs::File::open(input)?
+        .take(MAX_BYTES + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_BYTES {
+        return Err("export is larger than the import byte limit".into());
+    }
+    let scope = SourceScope {
+        source: SourceKind::Ledger,
+        id: scope_id.to_string(),
+    };
+    let set = portfolio_adapters::ledger_export::parse_export_v1(&bytes, &scope)
+        .map_err(|e| format!("cannot import: {e:?}"))?;
+    let mut store =
+        portfolio_adapters::evidence_store::EvidenceSqliteStore::open(Path::new(database))
+            .map_err(|e| format!("evidence store: {e:?}"))?;
+    let done = store
+        .append(&set, binding)
+        .map_err(|e| format!("evidence store: {e:?}"))?;
+    Ok(
+        json!({"schema_version": 1, "scope": scope_id, "inserted": done.inserted, "unchanged": done.unchanged}),
+    )
+}
+
 /// `evidence-read DATABASE POLICY_JSON BINDING [SCOPE_ID]` (U6): the refs of the scopes the policy's
 /// `evidence_scopes` lists now, from an existing evidence store opened read-only. The store is keyed by
 /// the grant binding it was appended under, so another binding's refs are invisible. A scope with no
