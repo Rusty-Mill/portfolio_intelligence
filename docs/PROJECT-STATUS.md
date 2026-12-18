@@ -367,3 +367,7 @@ Slices 2 and 3 approved (D149). Adds the additive [code graph contract](../contr
 ## #1719 slice 3 — agent surface: `impact-serve` and `change_impact` — December 7, 2026
 
 Approved with slice 2 (D149). Adds the [impact tools contract](../contracts/v1/IMPACT-TOOLS.md): `portfolio-cli impact-serve CONFIG_JSON POLICY_JSON`, an MCP stdio server with `impact`, `callers` and `change_impact` over operator-built graph files. Grants (D20, D43) come from a new optional `impact_repositories` list in the v2 read policy; config, graphs and policy are reread on every call, hidden repositories leave no trace and read as nonexistent. `change_impact` takes changed paths and returns changed symbols, transitive callers by hop count and dependent packages, naming what it could not place and never answering "no impact" for a missing layer. Still offline: no live producer, token, new dependency, parser crate or graph database. **#1719 stays open for the live producer decision and independent exact-head review (D6); Mill Board card stays with the owner.**
+
+## #1742 — live bundle to agent query runbook — December 18, 2026
+
+Docs only. [LIVE-BUNDLE-RUNBOOK.md](LIVE-BUNDLE-RUNBOOK.md) confirms `impact-serve` is the existing impact MCP, gives the `code-bundle-live` → `code-graph-build` → `impact-serve` steps and maps the card's acceptance to merged tests. No live run, token or cohort; Q48, Q49, the Cargo producer and #1743 stay with the owner.
