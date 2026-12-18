@@ -370,4 +370,4 @@ Approved with slice 2 (D149). Adds the [impact tools contract](../contracts/v1/I
 
 ## #1742 — live bundle to agent query runbook — December 18, 2026
 
-Docs only. [LIVE-BUNDLE-RUNBOOK.md](LIVE-BUNDLE-RUNBOOK.md) confirms `impact-serve` is the existing impact MCP, gives the `code-bundle-live` → `code-graph-build` → `impact-serve` steps and maps the card's acceptance to merged tests. No live run, token or cohort; Q48, Q49, the Cargo producer and #1743 stay with the owner.
+Docs only. [LIVE-BUNDLE-RUNBOOK.md](LIVE-BUNDLE-RUNBOOK.md) confirms `impact-serve` is the existing impact MCP, gives the `code-bundle-live` → `code-graph-build` → `impact-serve` steps and maps the card's acceptance to merged tests. Nothing here authorizes a run: the only live approval is D160 (one Nano-run, bounded). Cohort, further runs, Q49, the Cargo producer and #1743 stay with the owner.

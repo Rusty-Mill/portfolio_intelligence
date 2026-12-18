@@ -1,6 +1,6 @@
 # Live bundle to agent query: operator runbook (Mill Board #1742)
 
-Status: documentation of what is merged. Writing this authorizes no live run, token or cohort (Q48, Q49 stay open). Design: [LIVE-BUNDLE-PRODUCER.md](LIVE-BUNDLE-PRODUCER.md), [LIVE-BUNDLE-CLI-DESIGN.md](LIVE-BUNDLE-CLI-DESIGN.md). Contracts: [CODE-GRAPH](../contracts/v1/CODE-GRAPH.md), [IMPACT-TOOLS](../contracts/v1/IMPACT-TOOLS.md).
+Status: documentation of what is merged. Merging this doc authorizes nothing. The only live authorization is the owner's D160 (below); the doc itself grants no run, token or cohort, and Q48 (beyond D160) and Q49 stay open. Design: [LIVE-BUNDLE-PRODUCER.md](LIVE-BUNDLE-PRODUCER.md), [LIVE-BUNDLE-CLI-DESIGN.md](LIVE-BUNDLE-CLI-DESIGN.md). Contracts: [CODE-GRAPH](../contracts/v1/CODE-GRAPH.md), [IMPACT-TOOLS](../contracts/v1/IMPACT-TOOLS.md).
 
 ## Does Portfolio Intelligence have an MCP?
 
@@ -20,7 +20,7 @@ impact-serve       -> agents        (offline, grant rechecked per call)
 2. `portfolio-cli code-graph-build bundle.json code.json`. Every skipped file becomes a gap, so a partial fetch is never `complete`.
 3. Point `impact-serve` at the graph: config `{"contract":"portfolio-impact-config-v1","code_graphs":["code.json"]}`, and list the repository in the read policy's `impact_repositories`.
 
-Refresh is an explicit rerun with a new commit (D154(4)); a stale graph is reported `stale` once the caller passes `current`, never assumed fresh.
+Refresh is an explicit operator rerun at a new commit (D154(4)); under D160 a rerun at another commit needs a new owner answer first. A stale graph is reported `stale` once the caller passes `current`, never assumed fresh.
 
 ## Card acceptance, mapped to merged code
 
@@ -32,6 +32,10 @@ Refresh is an explicit rerun with a new commit (D154(4)); a stale graph is repor
 | Skipped file | `code_bundle_live.rs` `an_oversized_file_is_listed_as_skipped_and_the_exit_is_two`, `code_graph.rs` `files_the_producer_skipped_are_gaps_so_the_answer_is_not_complete` |
 | Revoked grant | same stdio test as above |
 
+## Live authorization: D160 only
+
+D160 approves **one** run: `baileyrd/portfolio_intelligence` at one pinned commit, run by Nano (agents hold and use no token), a fine-grained read-only token (Contents: read) for that repository in the `token_env` variable, and `max_requests` 300, `max_list_calls` 50, `max_files` 500. Check the output with `code-graph-build` and `callers`. A second run or a rerun at another commit needs a new answer. No evidence in the repo says that run has happened.
+
 ## Still the owner's
 
-Q48 the live go (repository, token scope, who runs; proposal: this repo, fine-grained read-only token, run by Nano). Q49 scheduled refresh. The Cargo-bundle producer for Layer 1 (design in the producer note §3, no code approved). Parser or SCIP (#1743).
+Any other repository or cohort (Layer 1 manifests included), further runs, who holds tokens (Q48 beyond D160), scheduled refresh (Q49), the Cargo-bundle producer (design in the producer note §3, no code approved), and parser or SCIP (#1743).
