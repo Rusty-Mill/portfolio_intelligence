@@ -378,17 +378,31 @@ pub fn build(
                 Mapped::Unmapped => {
                     gaps.push(gap(&d.path, line, "SCIP symbol could not be mapped"))
                 }
-                Mapped::Def(segs, kind) => items.push(Item {
-                    symbol: Symbol {
-                        kind,
-                        name: segs.last().cloned().unwrap_or_default(),
-                        path: segs.join("::"),
-                        file: d.path.clone(),
-                        line,
-                    },
-                    scip: Some(o.symbol.clone()),
-                    enclosing: o.enclosing,
-                }),
+                Mapped::Def(segs, kind) => {
+                    let path = segs.join("::");
+                    // The index also defines the file's own module: bind it to the record
+                    // already made for the file instead of listing that module twice.
+                    let own = &mut items[module_of[d.path.as_str()]];
+                    if own.scip.is_none()
+                        && (kind, line) == (DefKind::Module, 1)
+                        && own.symbol.path == path
+                    {
+                        own.scip = Some(o.symbol.clone());
+                        own.enclosing = o.enclosing;
+                        continue;
+                    }
+                    items.push(Item {
+                        symbol: Symbol {
+                            kind,
+                            name: segs.last().cloned().unwrap_or_default(),
+                            path,
+                            file: d.path.clone(),
+                            line,
+                        },
+                        scip: Some(o.symbol.clone()),
+                        enclosing: o.enclosing,
+                    });
+                }
             }
         }
     }

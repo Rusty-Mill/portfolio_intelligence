@@ -394,3 +394,22 @@ fn a_rebuild_is_identical_and_the_digest_covers_the_provenance() {
         .unwrap()
         .contains("provenance"));
 }
+
+#[test]
+fn a_files_own_module_definition_is_not_listed_twice() {
+    let b = b1();
+    let module = occ(&sym("a/"), 1, &[0, 0, 0], Some(&[0, 0, 0, 15]));
+    let call = occ(&sym("a/"), 0, &[0, 9, 10], None);
+    let i = index("rust-analyzer", &[doc(A, None, &[module, call])]);
+    let d = built(&b, &i, &record("c1", &i, &b)).unwrap();
+    assert_eq!(d.symbols.iter().filter(|s| s.path == "x::a").count(), 1);
+    assert_eq!(
+        edges(&d),
+        vec![(
+            "x::a".into(),
+            "x::a".into(),
+            Resolution::Indexed,
+            "Use".into()
+        )]
+    );
+}
