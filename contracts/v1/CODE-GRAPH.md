@@ -56,6 +56,17 @@ No edge is observed. `resolution` says how strongly a reference was tied to a de
 
 Ambiguous names keep all candidates; nothing is dropped to look tidier.
 
+## Graph from an external SCIP index (#1743, D1127, D1191, D1205)
+
+Additive to v1: a scanner graph is byte-for-byte unchanged. `portfolio-cli scip-graph-build SOURCE_BUNDLE SCIP_INDEX GRAPH_JSON (--provenance RECORD_JSON | --allow-unbound) [--now RFC3339]` reads an index an operator produced outside PI (`rust-analyzer scip`); PI executes nothing and uses no network. Design and trust rules: [SCIP-READER-DESIGN.md](../../docs/SCIP-READER-DESIGN.md); what a real index carries: [SCIP-SPIKE-RESULT.md](../../docs/SCIP-SPIKE-RESULT.md). Code: [`portfolio_domain::scip`](../../crates/portfolio-domain/src/scip.rs) (std-only protobuf decoder) and [`portfolio_app::scip_graph`](../../crates/portfolio-app/src/scip_graph.rs).
+
+- The index has no repository or commit. A **provenance record** `portfolio-scip-provenance-v1` `{contract, repository_id, commit, index_sha256, bundle_digest, tool: {name, version}, produced_by, produced_at}` (unknown fields refused) binds it. PI recomputes `index_sha256` (SHA-256 of the exact bytes) and `bundle_digest` (SHA-256 over repository ID, commit and the sorted `(path, sha256(text))` of every bundle file; `scip-bundle-digest SOURCE_BUNDLE` prints it) and refuses any mismatch, with exit 1 and nothing written.
+- New graph fields: `provenance {state, tool, index_sha256, produced_by, produced_at}` (covered by the digest, absent on scanner graphs) and two `resolution` values: `indexed` (caller from the occurrence's enclosing range) and `indexed_module` (no enclosing definition: the caller is the file's module). `analyzer` is `scip-reader/1`.
+- `state` is `attested` (record present, all bindings matched; still the operator's claim, not proof the indexer ran on that checkout) or `unbound` (`--allow-unbound`). An unbound graph is never `fresh` (freshness stays `unchecked`) and never `complete`; the answer carries `provenance`. Exit 0 only when attested with no gap, otherwise 2.
+- Allow-list: the index and the record must both name `rust-analyzer` (D1191). The version is recorded, not compared; the spike showed 1.93.0 cannot export this repository and 1.99.1 can.
+- Gaps (exit 2): a bundle file with no index document, an index document outside the bundle, `Document.text` that differs from the bundle's, a definition whose symbol cannot be mapped to a `crate::module::Type::name` path. Refused outright: not protobuf or truncated, a cap exceeded (256 MiB, 5000 documents, 5M occurrences, 4096-byte strings), a negative, inverted or missing packed range, an unsafe or repeated document path (backslashes are normalised), a tool off the list.
+- Limits: kinds are coarse (`type` covers struct, enum and trait); fields and type parameters are not symbols; SCIP does not mark macro output, so macro-generated edges cannot be told apart; a symbol defined in several files gets an edge to each; typed range fields are not read. A clean index never claims exhaustive callers.
+
 ## Commands
 
 `portfolio-cli code-graph-build SOURCE_BUNDLE GRAPH_JSON [--now RFC3339]` writes the graph and prints `{schema_version, contract, output, digest, commit, files, symbols, edges, gaps}`. The output may not be the bundle or a link to it. Exit 1 on any error, with no file written.

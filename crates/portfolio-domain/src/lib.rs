@@ -18,6 +18,7 @@ pub mod overlap;
 pub mod prioritization;
 pub mod recommendation;
 pub mod registry;
+pub mod scip;
 pub mod source;
 pub mod taxonomy;
 
