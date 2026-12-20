@@ -1807,6 +1807,7 @@ fn the_board_directory_marks_visible_repositories_it_does_not_list_unassigned() 
     }
 }
 
+#[cfg(unix)] // runs scripts/knowledge_feed.sh
 #[test]
 fn feed_script_turns_saved_exports_into_a_knowledge_view() {
     let dir = std::env::temp_dir().join(format!("wb-feed-{}", std::process::id()));
@@ -1860,6 +1861,7 @@ fn feed_script_turns_saved_exports_into_a_knowledge_view() {
     assert!(m.contains(r#""sources":[]"#));
 }
 
+#[cfg(unix)] // runs scripts/knowledge_feed.sh
 #[test]
 fn feed_script_keeps_last_good_output_on_failure_and_never_writes_through_links() {
     let dir = std::env::temp_dir().join(format!("wb-feed2-{}", std::process::id()));
