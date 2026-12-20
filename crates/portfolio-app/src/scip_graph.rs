@@ -1,5 +1,5 @@
 //! Code graph from an external SCIP index, bound to a source bundle by a provenance record
-//! (#1743, D1127, D1191, D1205; design: `docs/SCIP-READER-DESIGN.md` section 3a, spike: `docs/SCIP-SPIKE-RESULT.md`).
+//! (#1743, D1127, D1190, D1205; design: `docs/SCIP-READER-DESIGN.md` section 3a, spike: `docs/SCIP-SPIKE-RESULT.md`).
 //!
 //! The index is untrusted evidence produced outside PI (D10, D11). It carries no repository or commit, so
 //! a record signed off by the operator binds its exact bytes and the whole bundle to a repository and
@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub const RECORD_CONTRACT: &str = "portfolio-scip-provenance-v1";
 pub const ANALYZER: &str = "scip-reader/1";
-/// Indexers PI will read, by the name the index and the record both carry (D1191).
+/// Indexers PI will read, by the name the index and the record both carry (D1190).
 pub const ALLOWED_TOOLS: &[&str] = &["rust-analyzer"];
 
 /// The operator's statement that this index belongs to this bundle. Unknown fields are refused.

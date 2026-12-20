@@ -1,4 +1,4 @@
-# SCIP spike result (#1743, D1191)
+# SCIP spike result (#1743, D1190)
 
 Status: **evidence only.** Records the operator-run spike that [SCIP-READER-DESIGN.md](SCIP-READER-DESIGN.md) section 8 asked for. No code, dependency or contract change is approved by it. Code approval stays a separate owner step (D1127, D1187).
 
@@ -30,7 +30,7 @@ The `scip` CLI was not installed, so these come from a small throwaway decoder r
 1. **Symbols are not unique across documents.** 139 symbols are defined in more than one file (a package's `crate/` is shared by its lib or bin and its integration tests). Section 3's "definition" mapping must handle several definitions per symbol.
 2. **Windows paths.** `relative_path` uses backslashes and `project_root` holds a local path. Normalise `\` to `/` before the path checks of section 4, and never trust or store `project_root`.
 3. **The export reports its own gaps** while exiting 0: 396 "duplicate symbol", 129 "enclosing definition with no name", 74 "definition should have been in an SCIP document". The reader cannot see these, so `complete` over an indexer-produced file needs the operator to attach the log, or must never be claimed.
-4. **Tool version matters.** The pinned toolchain's rust-analyzer cannot export this repository. Version 1.99.1 can. The allow-list (D1191, rust-analyzer only, by name and version) should name 1.99.1 and later, not the repo's pin.
+4. **Tool version matters.** The pinned toolchain's rust-analyzer cannot export this repository. Version 1.99.1 can. The allow-list (D1190, rust-analyzer only, by name and version) should name 1.99.1 and later, not the repo's pin.
 5. Size: 9.7 MB for 182 files, so the size cap in section 4 must be at least tens of MB.
 
 ## Still open

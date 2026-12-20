@@ -63,12 +63,30 @@ Code: a decoder of about a few hundred lines plus the mapping, in the size class
 ## 7. Decisions for the owner
 
 1. **Provenance boundary (blocker from review of this note).** Approve section 3a as the design: record bound to exact index bytes and whole-bundle digest, `attested` versus `unbound`, refuse by default. Recommended: yes. The alternative named in review, keeping all edges explicitly unverified with no record at all, is what `unbound` already provides, so it stays available behind a flag.
+   **Answered 2026-12-18: yes** (D1190, index D175).
 2. **Spike gate.** May the operator produce one index of this repository with rust-analyzer (an operator action on their machine; PI and agents run nothing) so the fixture can be inspected before any code is approved? Recommended: yes, it settles section 2's unknowns, which decide whether attribution works at all. The alternative is to approve code on assumptions.
+   **Answered 2026-12-18: yes**, one operator-run index only (D1190, index D175).
 3. **Contract.** Additive `resolution` value in v1, or a v2 graph (D21)? Recommended: decide after the spike shows what the index really carries.
+   **Answered 2026-12-18: not decided; decide after the spike** (D1190, index D175). Still open.
 4. **Tool allow-list.** rust-analyzer only, or any indexer that emits SCIP? Recommended: rust-analyzer only, by name and version.
+   **Answered 2026-12-18: rust-analyzer only, by name and version** (D1190, index D175).
 
-Approval of this note would not authorize code; that is a separate step, as with every slice (D141, D149).
+Nano's words (project thread, 2026-12-18T20:47:26Z): "yes, yes, decide after spike, rust-analyzer only". These are design-level approvals and the operator-run spike only; no code, dependency, agent-run indexer, live access or card move (D1187, index D174).
 
-## 8. Spike (proposed, after decision 1)
+Approval of this note does not authorize code; that is a separate step, as with every slice (D141, D149).
+
+## 8. Spike (approved 2026-12-18, D1190; operator-run)
 
 Operator runs `rust-analyzer scip` on this repository at a pinned commit, writes the provenance record for it, and gives both as a fixture. We then check, on the real file: tool name and version, whether typed or packed ranges are used, whether enclosing ranges and `enclosing_symbol` are set, how Rust symbols and macros are spelled, whether `Generated` and `Test` roles appear, and index size against the proposed caps. The result is written up before any code is proposed.
+
+### Operator steps (proposed commands, unverified: check each flag against `rust-analyzer --help` first)
+
+The operator runs these on their own machine; PI and agents run nothing. Indexing loads the workspace and runs its build scripts and proc macros there, so use a clean checkout at the pinned commit.
+
+1. Pick the commit and check out a clean tree: `git clone <repo> spike && cd spike && git checkout <40-hex-commit>`.
+2. Index it: `rust-analyzer scip . --output ../index.scip`. Note `rust-analyzer --version` and any warnings it prints.
+3. Make the bundle from the same tree: `portfolio-cli code-bundle . <REPOSITORY_ID> <commit> ../bundle.json`.
+4. Hash the index: `sha256sum ../index.scip`.
+5. Share `index.scip`, `bundle.json`, the version line and the hash, and say how the index was produced. The provenance record is written by hand for the spike, since no code builds it yet.
+
+The reader then inspects the real file offline, with no network, and the write-up lists what it found against section 2's unknowns.

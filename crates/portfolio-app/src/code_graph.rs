@@ -76,7 +76,7 @@ pub enum Resolution {
     IndexedModule,
 }
 
-/// Whether an external index was bound to the bundle by an operator's provenance record (D1191).
+/// Whether an external index was bound to the bundle by an operator's provenance record (D1190).
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProvState {
