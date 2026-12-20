@@ -23,7 +23,7 @@ Stop re-building things already built across ~300 repos. Inventory projects and 
 | Incremental sync (M2.2) | contracts/v1/GITHUB-SYNC.md | portfolio-adapters/src/github/incremental.rs, sync.rs | done |
 | API limits / access loss (M2.3, card #1025) | contracts/v1/GITHUB-SYNC.md §API limits and access changes | portfolio-adapters/src/github/retry.rs | done (PR #16; Claude thread, D29) |
 | M2.4–M7, MVP v1 | docs/roadmap/PLAN.md, docs/MVP-V1-DELIVERY-PLAN.md, Mill Board #1014 tree (MVP cards #1424, #1425) | capability taxonomy + README/docs extractor (#1028 B1, #1470) landed in PRs #21, #22 | in progress |
-| Code graph precision options (#1743) | docs/CODE-GRAPH-PARSER-OPTIONS.md | — | options note; owner chose (c) SCIP reader, design note only (D1127) |
+| Code graph precision options (#1743) | docs/CODE-GRAPH-PARSER-OPTIONS.md, docs/SCIP-READER-DESIGN.md, docs/SCIP-SPIKE-RESULT.md | — | owner chose (c) SCIP reader (D1127); design and one operator spike done (D1190); contract version and code not decided |
 | Status / traceability | docs/PROJECT-STATUS.md, docs/VALIDATION.md, docs/roadmap/MILL-BOARD.md | — | **stale after #1023** (Q1) |
 
 Owner: baileyrd (sole merged-PR author; agents act through this account, Q5). Activity: continuous since 2026-11-09; latest merge PR #22 (2026-11-15).

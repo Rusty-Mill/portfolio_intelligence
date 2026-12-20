@@ -90,3 +90,5 @@ The operator runs these on their own machine; PI and agents run nothing. Indexin
 5. Share `index.scip`, `bundle.json`, the version line and the hash, and say how the index was produced. The provenance record is written by hand for the spike, since no code builds it yet.
 
 The reader then inspects the real file offline, with no network, and the write-up lists what it found against section 2's unknowns.
+
+Spike result: [SCIP-SPIKE-RESULT.md](SCIP-SPIKE-RESULT.md).
