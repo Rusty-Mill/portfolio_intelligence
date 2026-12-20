@@ -55,7 +55,7 @@ Status (D161-D172): slices 1 and 2 are built on fixtures, and the live read is b
 1. `ProjectDirectory` port in the app crate (read-only, no copy kept as authority). A fixture implementation serves tests only until a live transport is approved (Q-B). Add `unassigned` to registry and workbench views.
 2. Registry build takes the repo list from the port; sync keeps evidence only.
 3. Evidence refs for D and card numbers on proposals (read-only citation).
-4. A rebuild-equals-fixture test over all derived sets.
+4. A rebuild-equals-fixture test over all derived sets. Built for the impact graph, code graph and code bundle (`crates/portfolio-cli/tests/rebuild.rs`, goldens in `fixtures/rebuild/`); registry projections, continuity, priorities and the workbench bundle are not yet covered.
 
 ## 6. Questions for Nano
 

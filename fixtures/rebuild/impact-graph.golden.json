@@ -1,0 +1,219 @@
+{
+  "contract": "portfolio-impact-graph-v1",
+  "analyzer": "impact-graph/1",
+  "built_at": "2026-12-07T00:00:00Z",
+  "digest": "9ee23494d004f1cd9c90f643a31480ab562420911437f89e12e3a346d8fb2c1a",
+  "repositories": [
+    {
+      "repository_id": "r1",
+      "commit": "c1",
+      "complete": false
+    },
+    {
+      "repository_id": "r2",
+      "commit": "c1",
+      "complete": true
+    }
+  ],
+  "nodes": [
+    {
+      "repository_id": "r1",
+      "package": "vn-app",
+      "path": "crates/app/Cargo.toml"
+    },
+    {
+      "repository_id": "r1",
+      "package": "vn-cli",
+      "path": "tools/cli/Cargo.toml"
+    },
+    {
+      "repository_id": "r1",
+      "package": "vn-core",
+      "path": "crates/core/Cargo.toml"
+    },
+    {
+      "repository_id": "r1",
+      "package": "vn-inner",
+      "path": "nested/inner/Cargo.toml"
+    },
+    {
+      "repository_id": "r2",
+      "package": "consumer",
+      "path": "Cargo.toml"
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "repository_id": "r1",
+        "package": "vn-app"
+      },
+      "to": {
+        "node": {
+          "repository_id": "r1",
+          "package": "vn-core"
+        }
+      },
+      "basis": "path",
+      "kind": "normal",
+      "cfg": null,
+      "optional": false,
+      "commit": "c1",
+      "path": "crates/app/Cargo.toml",
+      "line": 5
+    },
+    {
+      "from": {
+        "repository_id": "r1",
+        "package": "vn-app"
+      },
+      "to": {
+        "external": "pretty_assertions"
+      },
+      "basis": "name_match",
+      "kind": "dev",
+      "cfg": null,
+      "optional": false,
+      "commit": "c1",
+      "path": "crates/app/Cargo.toml",
+      "line": 9
+    },
+    {
+      "from": {
+        "repository_id": "r1",
+        "package": "vn-app"
+      },
+      "to": {
+        "external": "serde_json"
+      },
+      "basis": "name_match",
+      "kind": "normal",
+      "cfg": null,
+      "optional": false,
+      "commit": "c1",
+      "path": "crates/app/Cargo.toml",
+      "line": 6
+    },
+    {
+      "from": {
+        "repository_id": "r1",
+        "package": "vn-cli"
+      },
+      "to": {
+        "node": {
+          "repository_id": "r1",
+          "package": "vn-app"
+        }
+      },
+      "basis": "path",
+      "kind": "normal",
+      "cfg": null,
+      "optional": false,
+      "commit": "c1",
+      "path": "tools/cli/Cargo.toml",
+      "line": 5
+    },
+    {
+      "from": {
+        "repository_id": "r1",
+        "package": "vn-cli"
+      },
+      "to": {
+        "missing": "outside"
+      },
+      "basis": "path",
+      "kind": "normal",
+      "cfg": null,
+      "optional": false,
+      "commit": "c1",
+      "path": "tools/cli/Cargo.toml",
+      "line": 6
+    },
+    {
+      "from": {
+        "repository_id": "r1",
+        "package": "vn-core"
+      },
+      "to": {
+        "external": "serde"
+      },
+      "basis": "name_match",
+      "kind": "normal",
+      "cfg": null,
+      "optional": false,
+      "commit": "c1",
+      "path": "crates/core/Cargo.toml",
+      "line": 6
+    },
+    {
+      "from": {
+        "repository_id": "r1",
+        "package": "vn-inner"
+      },
+      "to": {
+        "node": {
+          "repository_id": "r1",
+          "package": "vn-core"
+        }
+      },
+      "basis": "path",
+      "kind": "normal",
+      "cfg": null,
+      "optional": false,
+      "commit": "c1",
+      "path": "nested/inner/Cargo.toml",
+      "line": 5
+    },
+    {
+      "from": {
+        "repository_id": "r1",
+        "package": "vn-inner"
+      },
+      "to": {
+        "missing": "crates/lost"
+      },
+      "basis": "path",
+      "kind": "normal",
+      "cfg": null,
+      "optional": false,
+      "commit": "c1",
+      "path": "nested/inner/Cargo.toml",
+      "line": 6
+    },
+    {
+      "from": {
+        "repository_id": "r2",
+        "package": "consumer"
+      },
+      "to": {
+        "node": {
+          "repository_id": "r1",
+          "package": "vn-core"
+        }
+      },
+      "basis": "name_match",
+      "kind": "normal",
+      "cfg": null,
+      "optional": false,
+      "commit": "c1",
+      "path": "Cargo.toml",
+      "line": 5
+    },
+    {
+      "from": {
+        "repository_id": "r2",
+        "package": "consumer"
+      },
+      "to": {
+        "external": "serde"
+      },
+      "basis": "name_match",
+      "kind": "normal",
+      "cfg": null,
+      "optional": false,
+      "commit": "c1",
+      "path": "Cargo.toml",
+      "line": 6
+    }
+  ]
+}
