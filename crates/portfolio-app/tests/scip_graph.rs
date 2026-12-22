@@ -423,3 +423,25 @@ fn duplicate_symbol_expansion_is_bounded_by_an_edge_budget() {
         Err(ScipGraphError::TooManyEdges)
     );
 }
+
+#[test]
+fn repeated_identical_references_are_charged_to_the_same_budget() {
+    // Identical references add no edges after the first, yet each still expands every target.
+    const N: u64 = 1_001;
+    let defs: String = (0..N).map(|_| "fn b() {}\n").collect();
+    let b = bundle("c1", "fn a() { b(); }\n", &defs);
+    let target = sym("b/b().");
+    let b_defs: Vec<_> = (0..N)
+        .map(|l| occ(&target, 1, &[l, 3, 4], Some(&[l, 0, l, 10])))
+        .collect();
+    let mut a_refs = vec![occ(&sym("a/a()."), 1, &[0, 3, 4], Some(&[0, 0, 0, 15]))];
+    a_refs.extend((0..N).map(|_| occ(&target, 0, &[0, 9, 10], None)));
+    let i = index(
+        "rust-analyzer",
+        &[doc(A, None, &a_refs), doc(B, None, &b_defs)],
+    );
+    assert_eq!(
+        build(&b, &i, &Binding::Unbound, AT),
+        Err(ScipGraphError::TooManyEdges)
+    );
+}

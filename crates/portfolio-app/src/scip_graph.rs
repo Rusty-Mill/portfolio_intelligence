@@ -43,11 +43,12 @@ pub enum ScipGraphError {
     Tool(String),
     /// A provenance binding did not match; nothing is written.
     Mismatch(&'static str),
-    /// Expanding duplicate-symbol targets would exceed [`MAX_EDGES`].
+    /// Attempted edge expansions would exceed [`MAX_EDGES`].
     TooManyEdges,
 }
 
-/// Cap on generated edges: input caps alone do not bound definitions x references.
+/// Cap on attempted edge expansions (references x duplicate-symbol targets), counted before
+/// deduplication: input caps alone do not bound that product, and repeats do not grow the edge set.
 pub const MAX_EDGES: usize = 1_000_000;
 
 impl std::fmt::Display for ScipGraphError {
@@ -60,7 +61,7 @@ impl std::fmt::Display for ScipGraphError {
                 "indexer {t:?} is not on the allow-list {ALLOWED_TOOLS:?}"
             ),
             Self::Mismatch(w) => write!(f, "provenance record does not match: {w}"),
-            Self::TooManyEdges => write!(f, "graph would exceed {MAX_EDGES} edges"),
+            Self::TooManyEdges => write!(f, "graph expansion would exceed {MAX_EDGES} edges"),
         }
     }
 }
@@ -417,6 +418,7 @@ pub fn build(
     }
 
     let mut edges = BTreeSet::new();
+    let mut attempted = 0usize;
     for d in docs {
         let module = module_of[d.path.as_str()];
         let owners: Vec<usize> = (0..items.len())
@@ -442,7 +444,8 @@ pub fn build(
                 Some(&i) => (i, Resolution::Indexed),
                 None => (module, Resolution::IndexedModule),
             };
-            if edges.len().saturating_add(targets.len()) > MAX_EDGES {
+            attempted = attempted.saturating_add(targets.len());
+            if attempted > MAX_EDGES {
                 return Err(ScipGraphError::TooManyEdges);
             }
             for &to in targets {
