@@ -394,3 +394,32 @@ fn a_rebuild_is_identical_and_the_digest_covers_the_provenance() {
         .unwrap()
         .contains("provenance"));
 }
+
+#[test]
+fn duplicate_symbol_expansion_is_bounded_by_an_edge_budget() {
+    // N definitions of one symbol (a test file may repeat a symbol) times M references, all on distinct lines.
+    const N: u64 = 1_001;
+    let defs: String = (0..N).map(|_| "fn b() {}\n").collect();
+    let calls: String = (0..N).map(|_| "fn a() { b(); }\n").collect();
+    let b = bundle("c1", &calls, &defs);
+    let target = sym("b/b().");
+    let b_defs: Vec<_> = (0..N)
+        .map(|l| occ(&target, 1, &[l, 3, 4], Some(&[l, 0, l, 10])))
+        .collect();
+    let a_refs: Vec<_> = (0..N)
+        .flat_map(|l| {
+            [
+                occ(&sym("a/a()."), 1, &[l, 3, 4], Some(&[l, 0, l, 15])),
+                occ(&target, 0, &[l, 9, 10], None),
+            ]
+        })
+        .collect();
+    let i = index(
+        "rust-analyzer",
+        &[doc(A, None, &a_refs), doc(B, None, &b_defs)],
+    );
+    assert_eq!(
+        build(&b, &i, &Binding::Unbound, AT),
+        Err(ScipGraphError::TooManyEdges)
+    );
+}

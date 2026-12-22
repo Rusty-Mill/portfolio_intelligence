@@ -155,12 +155,17 @@ fn text(b: &[u8], cap: usize) -> Result<String, ScipError> {
     String::from_utf8(b.to_vec()).map_err(|_| ScipError::Malformed("string is not UTF-8"))
 }
 
-/// Packed `int32` values; every one must be non-negative.
+/// Packed `int32` values; every one must be in `0..=i32::MAX`.
 fn ints(b: &[u8]) -> Result<Vec<u32>, ScipError> {
     let mut r = Reader { buf: b, pos: 0 };
     let mut out = Vec::new();
     while r.pos < b.len() {
-        out.push(u32::try_from(r.varint()?).map_err(|_| ScipError::BadRange)?);
+        out.push(
+            i32::try_from(r.varint()?)
+                .ok()
+                .and_then(|n| u32::try_from(n).ok())
+                .ok_or(ScipError::BadRange)?,
+        );
         if out.len() > 4 {
             return Err(ScipError::BadRange);
         }
@@ -322,6 +327,9 @@ mod tests {
     use super::wire::*;
     use super::*;
 
+    fn ints_of(v: &[u64]) -> Result<Vec<u32>, ScipError> {
+        ints(&packed(1, v)[2..]) // strip the one-byte tag and one-byte length
+    }
     fn occ(sym: &str, roles: u64, range: &[u64], enc: Option<&[u64]>) -> Vec<u8> {
         let mut o = [packed(1, range), bytes(2, sym.as_bytes()), int(3, roles)].concat();
         if let Some(e) = enc {
@@ -398,6 +406,9 @@ mod tests {
         assert_eq!(r(&[2, 5, 3]), Err(ScipError::BadRange)); // end before start
         assert_eq!(r(&[2, 5, 1, 0]), Err(ScipError::BadRange));
         assert_eq!(r(&[1, 2]), Err(ScipError::BadRange));
+        assert_eq!(ints_of(&[4_294_967_295, 0, 1]), Err(ScipError::BadRange));
+        assert_eq!(ints_of(&[2_147_483_648]), Err(ScipError::BadRange));
+        assert_eq!(ints_of(&[2_147_483_647]), Ok(vec![i32::MAX as u32]));
         assert_eq!(r(&[0, 0, 0, 0, 1]), Err(ScipError::BadRange));
         assert_eq!(
             r(&[u64::from(u32::MAX) + 1, 0, 1]),

@@ -43,7 +43,12 @@ pub enum ScipGraphError {
     Tool(String),
     /// A provenance binding did not match; nothing is written.
     Mismatch(&'static str),
+    /// Expanding duplicate-symbol targets would exceed [`MAX_EDGES`].
+    TooManyEdges,
 }
+
+/// Cap on generated edges: input caps alone do not bound definitions x references.
+pub const MAX_EDGES: usize = 1_000_000;
 
 impl std::fmt::Display for ScipGraphError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -55,6 +60,7 @@ impl std::fmt::Display for ScipGraphError {
                 "indexer {t:?} is not on the allow-list {ALLOWED_TOOLS:?}"
             ),
             Self::Mismatch(w) => write!(f, "provenance record does not match: {w}"),
+            Self::TooManyEdges => write!(f, "graph would exceed {MAX_EDGES} edges"),
         }
     }
 }
@@ -436,6 +442,9 @@ pub fn build(
                 Some(&i) => (i, Resolution::Indexed),
                 None => (module, Resolution::IndexedModule),
             };
+            if edges.len().saturating_add(targets.len()) > MAX_EDGES {
+                return Err(ScipGraphError::TooManyEdges);
+            }
             for &to in targets {
                 edges.insert(Edge {
                     from: pos[from],
