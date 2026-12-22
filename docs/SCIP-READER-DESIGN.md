@@ -67,7 +67,8 @@ Code: a decoder of about a few hundred lines plus the mapping, in the size class
 2. **Spike gate.** May the operator produce one index of this repository with rust-analyzer (an operator action on their machine; PI and agents run nothing) so the fixture can be inspected before any code is approved? Recommended: yes, it settles section 2's unknowns, which decide whether attribution works at all. The alternative is to approve code on assumptions.
    **Answered 2026-12-18: yes**, one operator-run index only (D1190, index D175).
 3. **Contract.** Additive `resolution` value in v1, or a v2 graph (D21)? Recommended: decide after the spike shows what the index really carries.
-   **Answered 2026-12-18: not decided; decide after the spike** (D1190, index D175). Still open.
+   **Answered 2026-12-18: not decided; decide after the spike** (D1190, index D175).
+   **Answered 2026-12-22: v2** (`portfolio-code-graph-v2` with typed provenance; Nano, "v2"; D1219, index D176). Contract version only; no code approved (Q1051).
 4. **Tool allow-list.** rust-analyzer only, or any indexer that emits SCIP? Recommended: rust-analyzer only, by name and version.
    **Answered 2026-12-18: rust-analyzer only, by name and version** (D1190, index D175).
 
@@ -90,3 +91,5 @@ The operator runs these on their own machine; PI and agents run nothing. Indexin
 5. Share `index.scip`, `bundle.json`, the version line and the hash, and say how the index was produced. The provenance record is written by hand for the spike, since no code builds it yet.
 
 The reader then inspects the real file offline, with no network, and the write-up lists what it found against section 2's unknowns.
+
+Spike result: [SCIP-SPIKE-RESULT.md](SCIP-SPIKE-RESULT.md).

@@ -36,3 +36,19 @@ The `scip` CLI was not installed, so these come from a small throwaway decoder r
 ## Still open
 
 Additive `resolution` value in v1 or a v2 graph (D21), decided with code approval. This result does not settle it.
+
+<!-- Sections below from the Compare-parser thread's write-up of the same spike (second run, 24 s). Its contract proposal was decided v2 (D1219) after the reader code was approved as additive v1 (D1205): see Q1051. -->
+
+## Proposals for the contract decision (decided 2026-12-22: v2, Nano "v2", D1219, index D176; the alternatives below were not chosen; no code approved, Q1051)
+
+Graph file structs deny unknown fields, so a new field or a new `resolution` value makes every reader that predates it refuse the file (fail closed, D21). That settles the question the note left open, as a recommendation:
+
+- Recommended: **`portfolio-code-graph-v2`**. It needs a provenance block (state `attested` or `unbound`, the index digest, tool name and version, counts of unresolved references) and an `indexed` resolution plus an `ambiguous` marker. Doing this inside v1 would work only if every reader is rebuilt with it and no old graph file is kept, which the contract does not promise.
+- Alternative: keep v1 and ship the SCIP graph as a separate file contract (`portfolio-scip-graph-v1`) with its own commands. Costs a second query path; leaves the scanner's graph untouched.
+- Not recommended: add values to v1 and rely on version skew not happening.
+
+Further sizing proposals, from this one sample, for the fail-closed caps: index up to 64 MiB, up to 5,000 documents, up to 5 million occurrences, each string up to 4 KiB. This repository used under 15 percent of the byte cap and under 4 percent of the document cap. Caps are limits to refuse hostile input, not a promise to index larger repositories.
+
+## What the spike does not show
+
+One repository, one commit, one toolchain, one operator machine. It does not show that the index is accurate (resolved edges were sampled, not checked against a compiler), how macro-generated or trait-dispatched calls appear, other repositories' behaviour, or whether a run with the pinned toolchain's own analyzer would pass on another version. It does not approve the reader, any code or any dependency.
