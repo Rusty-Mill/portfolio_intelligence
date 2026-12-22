@@ -33,7 +33,7 @@ The index decoded with no error or unknown field.
 4. **The tool allow-list must name a working version.** 1.93.0 crashed; 1.99.1 ran only when called directly from the stable toolchain, while cargo and sysroot stayed on the pinned 1.93.0. Allow-listing "rust-analyzer 1.99.1 on that setup" is evidence-based; allow-listing the name alone is not enough. Index quality also moves with the version (the error counts above), so the version belongs in the graph.
 5. **The index stays untrusted.** Besides the missing revision, the producer reported internal errors and the symbol table has duplicates, so the `attested` label must keep meaning "operator-attested, externally produced, still inferred where ambiguous".
 
-## Proposals for the contract decision (not decided; owner's call, D1190 item 3)
+## Proposals for the contract decision (decided 2026-12-22: v2, Nano "v2", D1219, index D176; the alternatives below were not chosen; no code approved, Q1051)
 
 Graph file structs deny unknown fields, so a new field or a new `resolution` value makes every reader that predates it refuse the file (fail closed, D21). That settles the question the note left open, as a recommendation:
 
