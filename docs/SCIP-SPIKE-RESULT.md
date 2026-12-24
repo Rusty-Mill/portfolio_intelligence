@@ -39,7 +39,7 @@ Additive `resolution` value in v1 or a v2 graph (D21), decided with code approva
 
 <!-- Sections below from the Compare-parser thread's write-up of the same spike (second run, 24 s). Its contract proposal was decided v2 (D1219) after the reader code was approved as additive v1 (D1205): see Q1051. -->
 
-## Proposals for the contract decision (decided 2026-12-22: v2, Nano "v2", D1219, index D176; the alternatives below were not chosen; no code approved, Q1051)
+## Proposals for the contract decision (decided 2026-12-22: v2, Nano "v2", D1219, index D179; the alternatives below were not chosen; no code approved, Q1051)
 
 Graph file structs deny unknown fields, so a new field or a new `resolution` value makes every reader that predates it refuse the file (fail closed, D21). That settles the question the note left open, as a recommendation:
 

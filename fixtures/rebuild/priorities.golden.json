@@ -1,0 +1,790 @@
+{
+  "comparisons": [
+    {
+      "comparison": {
+        "assumptions": [
+          "Scenario is hypothetical; nothing is applied, scheduled or written to Mill Board.",
+          "Downstream score impact is unknown unless an override states it."
+        ],
+        "baseline": [
+          {
+            "position": 1,
+            "score": {
+              "contributions": [
+                {
+                  "factor": "strategic_value",
+                  "label": "owner_estimate",
+                  "normalized": 80,
+                  "raw": 80,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "reuse",
+                  "label": "inferred",
+                  "normalized": 60,
+                  "raw": 60,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 600
+                },
+                {
+                  "factor": "maturity",
+                  "label": "measured",
+                  "normalized": 40,
+                  "raw": 40,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 400
+                },
+                {
+                  "factor": "technical_risk",
+                  "label": "owner_estimate",
+                  "normalized": 70,
+                  "raw": 30,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 700
+                },
+                {
+                  "factor": "dependencies",
+                  "label": "measured",
+                  "normalized": 80,
+                  "raw": 2,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "duplication_reduction",
+                  "label": "inferred",
+                  "normalized": 50,
+                  "raw": 50,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 500
+                },
+                {
+                  "factor": "opportunity_cost",
+                  "label": "owner_estimate",
+                  "normalized": 80,
+                  "raw": 20,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "owner_preference",
+                  "label": "owner_estimate",
+                  "normalized": 90,
+                  "raw": 90,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 900
+                },
+                {
+                  "factor": "evidence_confidence",
+                  "label": "inferred",
+                  "normalized": 70,
+                  "raw": 70,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 700
+                }
+              ],
+              "coverage_pct": 90,
+              "known_weight": 90,
+              "low_confidence": false,
+              "score_milli": 68888,
+              "subject": "repo-gh-1",
+              "total_weight": 100,
+              "unknown": [
+                "remaining_effort"
+              ]
+            },
+            "tied_with_previous": false
+          },
+          {
+            "position": 2,
+            "score": {
+              "contributions": [
+                {
+                  "factor": "strategic_value",
+                  "label": "owner_estimate",
+                  "normalized": 80,
+                  "raw": 80,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "reuse",
+                  "label": "inferred",
+                  "normalized": 60,
+                  "raw": 60,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 600
+                },
+                {
+                  "factor": "maturity",
+                  "label": "measured",
+                  "normalized": 40,
+                  "raw": 40,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 400
+                },
+                {
+                  "factor": "technical_risk",
+                  "label": "owner_estimate",
+                  "normalized": 70,
+                  "raw": 30,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 700
+                },
+                {
+                  "factor": "dependencies",
+                  "label": "measured",
+                  "normalized": 80,
+                  "raw": 2,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "duplication_reduction",
+                  "label": "inferred",
+                  "normalized": 50,
+                  "raw": 50,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 500
+                },
+                {
+                  "factor": "opportunity_cost",
+                  "label": "owner_estimate",
+                  "normalized": 80,
+                  "raw": 20,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "owner_preference",
+                  "label": "owner_estimate",
+                  "normalized": 90,
+                  "raw": 90,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 900
+                },
+                {
+                  "factor": "evidence_confidence",
+                  "label": "inferred",
+                  "normalized": 70,
+                  "raw": 70,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 700
+                }
+              ],
+              "coverage_pct": 90,
+              "known_weight": 90,
+              "low_confidence": false,
+              "score_milli": 68888,
+              "subject": "repo-gh-2",
+              "total_weight": 100,
+              "unknown": [
+                "remaining_effort"
+              ]
+            },
+            "tied_with_previous": true
+          }
+        ],
+        "downstream": [],
+        "feasibility": {
+          "state": "no_known_blocker"
+        },
+        "projected": [
+          {
+            "position": 1,
+            "score": {
+              "contributions": [
+                {
+                  "factor": "strategic_value",
+                  "label": "owner_estimate",
+                  "normalized": 80,
+                  "raw": 80,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "reuse",
+                  "label": "inferred",
+                  "normalized": 60,
+                  "raw": 60,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 600
+                },
+                {
+                  "factor": "maturity",
+                  "label": "measured",
+                  "normalized": 40,
+                  "raw": 40,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 400
+                },
+                {
+                  "factor": "technical_risk",
+                  "label": "owner_estimate",
+                  "normalized": 70,
+                  "raw": 30,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 700
+                },
+                {
+                  "factor": "dependencies",
+                  "label": "measured",
+                  "normalized": 80,
+                  "raw": 2,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "duplication_reduction",
+                  "label": "inferred",
+                  "normalized": 50,
+                  "raw": 50,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 500
+                },
+                {
+                  "factor": "opportunity_cost",
+                  "label": "owner_estimate",
+                  "normalized": 80,
+                  "raw": 20,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "owner_preference",
+                  "label": "owner_estimate",
+                  "normalized": 90,
+                  "raw": 90,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 900
+                },
+                {
+                  "factor": "evidence_confidence",
+                  "label": "inferred",
+                  "normalized": 70,
+                  "raw": 70,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 700
+                }
+              ],
+              "coverage_pct": 90,
+              "known_weight": 90,
+              "low_confidence": false,
+              "score_milli": 68888,
+              "subject": "repo-gh-1",
+              "total_weight": 100,
+              "unknown": [
+                "remaining_effort"
+              ]
+            },
+            "tied_with_previous": false
+          },
+          {
+            "position": 2,
+            "score": {
+              "contributions": [
+                {
+                  "factor": "strategic_value",
+                  "label": "owner_estimate",
+                  "normalized": 80,
+                  "raw": 80,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "reuse",
+                  "label": "inferred",
+                  "normalized": 60,
+                  "raw": 60,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 600
+                },
+                {
+                  "factor": "maturity",
+                  "label": "measured",
+                  "normalized": 40,
+                  "raw": 40,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 400
+                },
+                {
+                  "factor": "technical_risk",
+                  "label": "owner_estimate",
+                  "normalized": 70,
+                  "raw": 30,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 700
+                },
+                {
+                  "factor": "dependencies",
+                  "label": "measured",
+                  "normalized": 80,
+                  "raw": 2,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "duplication_reduction",
+                  "label": "inferred",
+                  "normalized": 50,
+                  "raw": 50,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 500
+                },
+                {
+                  "factor": "opportunity_cost",
+                  "label": "owner_estimate",
+                  "normalized": 80,
+                  "raw": 20,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 800
+                },
+                {
+                  "factor": "owner_preference",
+                  "label": "owner_estimate",
+                  "normalized": 90,
+                  "raw": 90,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 900
+                },
+                {
+                  "factor": "evidence_confidence",
+                  "label": "inferred",
+                  "normalized": 70,
+                  "raw": 70,
+                  "stale": false,
+                  "weight": 10,
+                  "weighted": 700
+                }
+              ],
+              "coverage_pct": 90,
+              "known_weight": 90,
+              "low_confidence": false,
+              "score_milli": 68888,
+              "subject": "repo-gh-2",
+              "total_weight": 100,
+              "unknown": [
+                "remaining_effort"
+              ]
+            },
+            "tied_with_previous": true
+          }
+        ],
+        "rank_changes": [],
+        "scenario": "s1"
+      },
+      "scenario": "s1"
+    }
+  ],
+  "contract": "portfolio-priorities-report-v1",
+  "report": {
+    "alternatives": [
+      {
+        "feasibility": {
+          "state": "blocked",
+          "unresolved": [
+            "repo-gh-2"
+          ]
+        },
+        "position": 1,
+        "subject": "repo-gh-1"
+      },
+      {
+        "feasibility": {
+          "reasons": [
+            "remaining effort is unknown or the subject has no assessment"
+          ],
+          "state": "unknown"
+        },
+        "position": 2,
+        "subject": "repo-gh-2"
+      }
+    ],
+    "factor_coverage": [
+      {
+        "coverage": {
+          "inferred": 0,
+          "measured": 0,
+          "owner_estimate": 2,
+          "unknown": 0
+        },
+        "factor": "strategic_value",
+        "weight": 10
+      },
+      {
+        "coverage": {
+          "inferred": 2,
+          "measured": 0,
+          "owner_estimate": 0,
+          "unknown": 0
+        },
+        "factor": "reuse",
+        "weight": 10
+      },
+      {
+        "coverage": {
+          "inferred": 0,
+          "measured": 2,
+          "owner_estimate": 0,
+          "unknown": 0
+        },
+        "factor": "maturity",
+        "weight": 10
+      },
+      {
+        "coverage": {
+          "inferred": 0,
+          "measured": 0,
+          "owner_estimate": 0,
+          "unknown": 2
+        },
+        "factor": "remaining_effort",
+        "weight": 10
+      },
+      {
+        "coverage": {
+          "inferred": 0,
+          "measured": 0,
+          "owner_estimate": 2,
+          "unknown": 0
+        },
+        "factor": "technical_risk",
+        "weight": 10
+      },
+      {
+        "coverage": {
+          "inferred": 0,
+          "measured": 2,
+          "owner_estimate": 0,
+          "unknown": 0
+        },
+        "factor": "dependencies",
+        "weight": 10
+      },
+      {
+        "coverage": {
+          "inferred": 2,
+          "measured": 0,
+          "owner_estimate": 0,
+          "unknown": 0
+        },
+        "factor": "duplication_reduction",
+        "weight": 10
+      },
+      {
+        "coverage": {
+          "inferred": 0,
+          "measured": 0,
+          "owner_estimate": 2,
+          "unknown": 0
+        },
+        "factor": "opportunity_cost",
+        "weight": 10
+      },
+      {
+        "coverage": {
+          "inferred": 0,
+          "measured": 0,
+          "owner_estimate": 2,
+          "unknown": 0
+        },
+        "factor": "owner_preference",
+        "weight": 10
+      },
+      {
+        "coverage": {
+          "inferred": 2,
+          "measured": 0,
+          "owner_estimate": 0,
+          "unknown": 0
+        },
+        "factor": "evidence_confidence",
+        "weight": 10
+      }
+    ],
+    "knobs": {
+      "dependency_ceiling": 10,
+      "effort_ceiling_days": 60,
+      "weights": [
+        [
+          "strategic_value",
+          10
+        ],
+        [
+          "reuse",
+          10
+        ],
+        [
+          "maturity",
+          10
+        ],
+        [
+          "remaining_effort",
+          10
+        ],
+        [
+          "technical_risk",
+          10
+        ],
+        [
+          "dependencies",
+          10
+        ],
+        [
+          "duplication_reduction",
+          10
+        ],
+        [
+          "opportunity_cost",
+          10
+        ],
+        [
+          "owner_preference",
+          10
+        ],
+        [
+          "evidence_confidence",
+          10
+        ]
+      ]
+    },
+    "next_action": null,
+    "ranking": [
+      {
+        "position": 1,
+        "score": {
+          "contributions": [
+            {
+              "factor": "strategic_value",
+              "label": "owner_estimate",
+              "normalized": 80,
+              "raw": 80,
+              "stale": false,
+              "weight": 10,
+              "weighted": 800
+            },
+            {
+              "factor": "reuse",
+              "label": "inferred",
+              "normalized": 60,
+              "raw": 60,
+              "stale": false,
+              "weight": 10,
+              "weighted": 600
+            },
+            {
+              "factor": "maturity",
+              "label": "measured",
+              "normalized": 40,
+              "raw": 40,
+              "stale": false,
+              "weight": 10,
+              "weighted": 400
+            },
+            {
+              "factor": "technical_risk",
+              "label": "owner_estimate",
+              "normalized": 70,
+              "raw": 30,
+              "stale": false,
+              "weight": 10,
+              "weighted": 700
+            },
+            {
+              "factor": "dependencies",
+              "label": "measured",
+              "normalized": 80,
+              "raw": 2,
+              "stale": false,
+              "weight": 10,
+              "weighted": 800
+            },
+            {
+              "factor": "duplication_reduction",
+              "label": "inferred",
+              "normalized": 50,
+              "raw": 50,
+              "stale": false,
+              "weight": 10,
+              "weighted": 500
+            },
+            {
+              "factor": "opportunity_cost",
+              "label": "owner_estimate",
+              "normalized": 80,
+              "raw": 20,
+              "stale": false,
+              "weight": 10,
+              "weighted": 800
+            },
+            {
+              "factor": "owner_preference",
+              "label": "owner_estimate",
+              "normalized": 90,
+              "raw": 90,
+              "stale": false,
+              "weight": 10,
+              "weighted": 900
+            },
+            {
+              "factor": "evidence_confidence",
+              "label": "inferred",
+              "normalized": 70,
+              "raw": 70,
+              "stale": false,
+              "weight": 10,
+              "weighted": 700
+            }
+          ],
+          "coverage_pct": 90,
+          "known_weight": 90,
+          "low_confidence": false,
+          "score_milli": 68888,
+          "subject": "repo-gh-1",
+          "total_weight": 100,
+          "unknown": [
+            "remaining_effort"
+          ]
+        },
+        "tied_with_previous": false
+      },
+      {
+        "position": 2,
+        "score": {
+          "contributions": [
+            {
+              "factor": "strategic_value",
+              "label": "owner_estimate",
+              "normalized": 80,
+              "raw": 80,
+              "stale": false,
+              "weight": 10,
+              "weighted": 800
+            },
+            {
+              "factor": "reuse",
+              "label": "inferred",
+              "normalized": 60,
+              "raw": 60,
+              "stale": false,
+              "weight": 10,
+              "weighted": 600
+            },
+            {
+              "factor": "maturity",
+              "label": "measured",
+              "normalized": 40,
+              "raw": 40,
+              "stale": false,
+              "weight": 10,
+              "weighted": 400
+            },
+            {
+              "factor": "technical_risk",
+              "label": "owner_estimate",
+              "normalized": 70,
+              "raw": 30,
+              "stale": false,
+              "weight": 10,
+              "weighted": 700
+            },
+            {
+              "factor": "dependencies",
+              "label": "measured",
+              "normalized": 80,
+              "raw": 2,
+              "stale": false,
+              "weight": 10,
+              "weighted": 800
+            },
+            {
+              "factor": "duplication_reduction",
+              "label": "inferred",
+              "normalized": 50,
+              "raw": 50,
+              "stale": false,
+              "weight": 10,
+              "weighted": 500
+            },
+            {
+              "factor": "opportunity_cost",
+              "label": "owner_estimate",
+              "normalized": 80,
+              "raw": 20,
+              "stale": false,
+              "weight": 10,
+              "weighted": 800
+            },
+            {
+              "factor": "owner_preference",
+              "label": "owner_estimate",
+              "normalized": 90,
+              "raw": 90,
+              "stale": false,
+              "weight": 10,
+              "weighted": 900
+            },
+            {
+              "factor": "evidence_confidence",
+              "label": "inferred",
+              "normalized": 70,
+              "raw": 70,
+              "stale": false,
+              "weight": 10,
+              "weighted": 700
+            }
+          ],
+          "coverage_pct": 90,
+          "known_weight": 90,
+          "low_confidence": false,
+          "score_milli": 68888,
+          "subject": "repo-gh-2",
+          "total_weight": 100,
+          "unknown": [
+            "remaining_effort"
+          ]
+        },
+        "tied_with_previous": true
+      }
+    ],
+    "reason": "No scored subject is free of known blockers (cycle, unresolved prerequisite or unknown effort).",
+    "schema_version": 1
+  },
+  "schema_version": 1
+}

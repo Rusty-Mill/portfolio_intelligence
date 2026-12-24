@@ -70,7 +70,7 @@ Code: a decoder of about a few hundred lines plus the mapping, in the size class
    **Answered 2026-12-18: yes**, one operator-run index only (D1190, index D175).
 3. **Contract.** Additive `resolution` value in v1, or a v2 graph (D21)? Recommended: decide after the spike shows what the index really carries.
    **Answered 2026-12-18: not decided; decide after the spike** (D1190, index D175).
-   **Answered 2026-12-22: v2** (`portfolio-code-graph-v2` with typed provenance; Nano, "v2"; D1219, index D176). Contract version only; no code approved (Q1051).
+   **Answered 2026-12-22: v2** (`portfolio-code-graph-v2` with typed provenance; Nano, "v2"; D1219, index D179). Contract version only; no code approved (Q1051).
 4. **Tool allow-list.** rust-analyzer only, or any indexer that emits SCIP? Recommended: rust-analyzer only, by name and version.
    **Answered 2026-12-18: rust-analyzer only, by name and version** (D1190, index D175).
 
