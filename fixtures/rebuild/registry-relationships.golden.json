@@ -1,0 +1,115 @@
+{
+  "availability": "available_or_unknown",
+  "contract": "portfolio-registry-query-v1",
+  "effective": "2026-11-10T00:00:00Z",
+  "items": [
+    {
+      "claims": [
+        {
+          "applicability": "uncertain",
+          "claim": {
+            "analyzer": "synthetic-curator/1",
+            "basis": "observed",
+            "content_status": "observed",
+            "decision_id": null,
+            "derived_from": [],
+            "evidence_ids": [
+              "ev-r"
+            ],
+            "id": "r-goal",
+            "predicate": "pursues",
+            "recorded_at": "2026-11-01T12:00:00Z",
+            "subject": "prj-r",
+            "supersedes": [],
+            "valid_from": null,
+            "valid_until": null,
+            "value": {
+              "entity_id": "obj-r"
+            }
+          },
+          "selection": "candidate"
+        }
+      ],
+      "conflicts": [],
+      "decisions": [],
+      "evidence": [
+        {
+          "evidence": {
+            "id": "ev-r",
+            "raw_content": "Synthetic research note: repositoryless research belongs to the materials initiative and pursues understanding feasibility. It is active research. No repository has been established.",
+            "recorded_at": "2026-11-01T12:00:00Z",
+            "retrieved_at": "2026-11-01T12:00:00Z",
+            "sha256": "bc33d3e01b5b6685a01575e9dff085a0e3c3973493367e322618c4ba36d82a57",
+            "source": {
+              "locator": "example://identity-evidence/ev-r",
+              "record_id": "ev-r",
+              "revision": "synthetic-revision-1",
+              "scope_id": "synthetic-private-fixture",
+              "source": "conversation_export"
+            },
+            "source_time": "2026-11-01T12:00:00Z"
+          },
+          "freshness": "unknown",
+          "source_time_known": true
+        }
+      ]
+    },
+    {
+      "claims": [
+        {
+          "applicability": "uncertain",
+          "claim": {
+            "analyzer": "synthetic-curator/1",
+            "basis": "observed",
+            "content_status": "observed",
+            "decision_id": null,
+            "derived_from": [],
+            "evidence_ids": [
+              "ev-r"
+            ],
+            "id": "r-parent",
+            "predicate": "part_of",
+            "recorded_at": "2026-11-01T12:00:00Z",
+            "subject": "prj-r",
+            "supersedes": [],
+            "valid_from": null,
+            "valid_until": null,
+            "value": {
+              "entity_id": "ini-r"
+            }
+          },
+          "selection": "candidate"
+        }
+      ],
+      "conflicts": [],
+      "decisions": [],
+      "evidence": [
+        {
+          "evidence": {
+            "id": "ev-r",
+            "raw_content": "Synthetic research note: repositoryless research belongs to the materials initiative and pursues understanding feasibility. It is active research. No repository has been established.",
+            "recorded_at": "2026-11-01T12:00:00Z",
+            "retrieved_at": "2026-11-01T12:00:00Z",
+            "sha256": "bc33d3e01b5b6685a01575e9dff085a0e3c3973493367e322618c4ba36d82a57",
+            "source": {
+              "locator": "example://identity-evidence/ev-r",
+              "record_id": "ev-r",
+              "revision": "synthetic-revision-1",
+              "scope_id": "synthetic-private-fixture",
+              "source": "conversation_export"
+            },
+            "source_time": "2026-11-01T12:00:00Z"
+          },
+          "freshness": "unknown",
+          "source_time_known": true
+        }
+      ]
+    }
+  ],
+  "knowledge": "2026-11-10T00:00:00Z",
+  "next_cursor": null,
+  "snapshot": "21492e9c77a2b0181782bbb2d26d6d5e41e924e326a22a170ac5b9ce61b38d30",
+  "source_coverage": "unknown",
+  "truncated": false,
+  "unavailable_sources": "not_enumerated"
+}

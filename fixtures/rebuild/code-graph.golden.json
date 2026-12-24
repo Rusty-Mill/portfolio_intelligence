@@ -1,0 +1,425 @@
+{
+  "contract": "portfolio-code-graph-v1",
+  "analyzer": "code-graph/1",
+  "built_at": "2026-12-07T00:00:00Z",
+  "digest": "7e6d2fa7d97b3f7ceabf10f75e6a1a87fbe93591f6c503945545ef5509840507",
+  "repository_id": "mini",
+  "commit": "c1",
+  "files": [
+    {
+      "path": "crates/mini-cli/src/main.rs",
+      "sha256": "9909eb45e15e968a11704bc85aca5a33919a27adc8ace9312f154614764ab0b7"
+    },
+    {
+      "path": "crates/mini-core/src/lib.rs",
+      "sha256": "d2af742924539fde79ef695d2f143a3e842f9ca0c753672976b23d2c0f5defec"
+    },
+    {
+      "path": "crates/mini-core/src/shapes.rs",
+      "sha256": "de17b05a05d241f1aaa3f7b4d2d5084793cfd226ef51b96980fa04764eaca4db"
+    },
+    {
+      "path": "crates/mini-core/src/util.rs",
+      "sha256": "5417b010751841412745c5358d196ddfffc6a9de90f7c45a7569cd1b73090beb"
+    }
+  ],
+  "symbols": [
+    {
+      "kind": "module",
+      "name": "mini_cli",
+      "path": "mini_cli",
+      "file": "crates/mini-cli/src/main.rs",
+      "line": 1
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "path": "mini_cli::main",
+      "file": "crates/mini-cli/src/main.rs",
+      "line": 5
+    },
+    {
+      "kind": "module",
+      "name": "mini_core",
+      "path": "mini_core",
+      "file": "crates/mini-core/src/lib.rs",
+      "line": 1
+    },
+    {
+      "kind": "fn",
+      "name": "total_area",
+      "path": "mini_core::total_area",
+      "file": "crates/mini-core/src/lib.rs",
+      "line": 8
+    },
+    {
+      "kind": "fn",
+      "name": "describe",
+      "path": "mini_core::describe",
+      "file": "crates/mini-core/src/lib.rs",
+      "line": 12
+    },
+    {
+      "kind": "module",
+      "name": "shapes",
+      "path": "mini_core::shapes",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 1
+    },
+    {
+      "kind": "trait",
+      "name": "Area",
+      "path": "mini_core::shapes::Area",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 4
+    },
+    {
+      "kind": "method",
+      "name": "area",
+      "path": "mini_core::shapes::Area::area",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 5
+    },
+    {
+      "kind": "struct",
+      "name": "Shape",
+      "path": "mini_core::shapes::Shape",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 9
+    },
+    {
+      "kind": "impl",
+      "name": "Shape",
+      "path": "mini_core::shapes::Shape",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 14
+    },
+    {
+      "kind": "method",
+      "name": "new",
+      "path": "mini_core::shapes::Shape::new",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 15
+    },
+    {
+      "kind": "method",
+      "name": "checked",
+      "path": "mini_core::shapes::Shape::checked",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 18
+    },
+    {
+      "kind": "impl",
+      "name": "Area for Shape",
+      "path": "mini_core::shapes::Area for Shape",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 24
+    },
+    {
+      "kind": "method",
+      "name": "area",
+      "path": "mini_core::shapes::Shape::area",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 25
+    },
+    {
+      "kind": "impl",
+      "name": "Display for Shape",
+      "path": "mini_core::shapes::Display for Shape",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 30
+    },
+    {
+      "kind": "method",
+      "name": "fmt",
+      "path": "mini_core::shapes::Shape::fmt",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 31
+    },
+    {
+      "kind": "fn",
+      "name": "area_of",
+      "path": "mini_core::shapes::area_of",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 36
+    },
+    {
+      "kind": "module",
+      "name": "util",
+      "path": "mini_core::util",
+      "file": "crates/mini-core/src/util.rs",
+      "line": 1
+    },
+    {
+      "kind": "fn",
+      "name": "round",
+      "path": "mini_core::util::round",
+      "file": "crates/mini-core/src/util.rs",
+      "line": 1
+    },
+    {
+      "kind": "fn",
+      "name": "label",
+      "path": "mini_core::util::label",
+      "file": "crates/mini-core/src/util.rs",
+      "line": 5
+    },
+    {
+      "kind": "module",
+      "name": "inner",
+      "path": "mini_core::util::inner",
+      "file": "crates/mini-core/src/util.rs",
+      "line": 9
+    },
+    {
+      "kind": "fn",
+      "name": "round",
+      "path": "mini_core::util::inner::round",
+      "file": "crates/mini-core/src/util.rs",
+      "line": 11
+    }
+  ],
+  "edges": [
+    {
+      "from": 0,
+      "to": 3,
+      "kind": "use",
+      "resolution": "qualified",
+      "file": "crates/mini-cli/src/main.rs",
+      "line": 3
+    },
+    {
+      "from": 0,
+      "to": 4,
+      "kind": "use",
+      "resolution": "qualified",
+      "file": "crates/mini-cli/src/main.rs",
+      "line": 3
+    },
+    {
+      "from": 0,
+      "to": 20,
+      "kind": "use",
+      "resolution": "qualified",
+      "file": "crates/mini-cli/src/main.rs",
+      "line": 2
+    },
+    {
+      "from": 1,
+      "to": 3,
+      "kind": "call",
+      "resolution": "qualified",
+      "file": "crates/mini-cli/src/main.rs",
+      "line": 7
+    },
+    {
+      "from": 1,
+      "to": 4,
+      "kind": "call",
+      "resolution": "qualified",
+      "file": "crates/mini-cli/src/main.rs",
+      "line": 7
+    },
+    {
+      "from": 1,
+      "to": 8,
+      "kind": "use",
+      "resolution": "qualified",
+      "file": "crates/mini-cli/src/main.rs",
+      "line": 6
+    },
+    {
+      "from": 1,
+      "to": 10,
+      "kind": "call",
+      "resolution": "qualified",
+      "file": "crates/mini-cli/src/main.rs",
+      "line": 6
+    },
+    {
+      "from": 1,
+      "to": 16,
+      "kind": "call",
+      "resolution": "qualified",
+      "file": "crates/mini-cli/src/main.rs",
+      "line": 8
+    },
+    {
+      "from": 1,
+      "to": 21,
+      "kind": "call",
+      "resolution": "qualified",
+      "file": "crates/mini-cli/src/main.rs",
+      "line": 9
+    },
+    {
+      "from": 2,
+      "to": 8,
+      "kind": "use",
+      "resolution": "qualified",
+      "file": "crates/mini-core/src/lib.rs",
+      "line": 5
+    },
+    {
+      "from": 3,
+      "to": 7,
+      "kind": "method",
+      "resolution": "name",
+      "file": "crates/mini-core/src/lib.rs",
+      "line": 9
+    },
+    {
+      "from": 3,
+      "to": 8,
+      "kind": "use",
+      "resolution": "qualified",
+      "file": "crates/mini-core/src/lib.rs",
+      "line": 8
+    },
+    {
+      "from": 3,
+      "to": 13,
+      "kind": "method",
+      "resolution": "name",
+      "file": "crates/mini-core/src/lib.rs",
+      "line": 9
+    },
+    {
+      "from": 3,
+      "to": 18,
+      "kind": "call",
+      "resolution": "qualified",
+      "file": "crates/mini-core/src/lib.rs",
+      "line": 9
+    },
+    {
+      "from": 4,
+      "to": 19,
+      "kind": "call",
+      "resolution": "qualified",
+      "file": "crates/mini-core/src/lib.rs",
+      "line": 14
+    },
+    {
+      "from": 5,
+      "to": 17,
+      "kind": "use",
+      "resolution": "name",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 1
+    },
+    {
+      "from": 5,
+      "to": 18,
+      "kind": "use",
+      "resolution": "qualified",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 1
+    },
+    {
+      "from": 9,
+      "to": 8,
+      "kind": "use",
+      "resolution": "scope",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 14
+    },
+    {
+      "from": 10,
+      "to": 8,
+      "kind": "use",
+      "resolution": "scope",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 15
+    },
+    {
+      "from": 10,
+      "to": 8,
+      "kind": "use",
+      "resolution": "scope",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 16
+    },
+    {
+      "from": 10,
+      "to": 11,
+      "kind": "call",
+      "resolution": "qualified",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 16
+    },
+    {
+      "from": 11,
+      "to": 8,
+      "kind": "use",
+      "resolution": "scope",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 18
+    },
+    {
+      "from": 11,
+      "to": 19,
+      "kind": "call",
+      "resolution": "qualified",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 19
+    },
+    {
+      "from": 12,
+      "to": 6,
+      "kind": "use",
+      "resolution": "scope",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 24
+    },
+    {
+      "from": 12,
+      "to": 8,
+      "kind": "use",
+      "resolution": "scope",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 24
+    },
+    {
+      "from": 13,
+      "to": 18,
+      "kind": "call",
+      "resolution": "qualified",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 26
+    },
+    {
+      "from": 14,
+      "to": 8,
+      "kind": "use",
+      "resolution": "scope",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 30
+    },
+    {
+      "from": 16,
+      "to": 7,
+      "kind": "method",
+      "resolution": "scope",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 37
+    },
+    {
+      "from": 16,
+      "to": 8,
+      "kind": "use",
+      "resolution": "scope",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 36
+    },
+    {
+      "from": 16,
+      "to": 13,
+      "kind": "method",
+      "resolution": "scope",
+      "file": "crates/mini-core/src/shapes.rs",
+      "line": 37
+    }
+  ],
+  "gaps": []
+}
