@@ -70,39 +70,6 @@ pub enum Resolution {
     Scope,
     /// A bare name only: every definition of that name is a candidate.
     Name,
-    /// Resolved by an external SCIP index (#1743), caller from the occurrence's enclosing range.
-    Indexed,
-    /// As `Indexed`, but the index gave no enclosing definition: the caller is the file's module.
-    IndexedModule,
-}
-
-/// Whether an external index was bound to the bundle by an operator's provenance record (D1190).
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ProvState {
-    /// Record present and its index, bundle, repository and commit bindings all matched. Still the
-    /// operator's claim, never proof that the indexer ran on that checkout.
-    Attested,
-    /// No record: edges are unverified and never fresh or complete.
-    Unbound,
-}
-
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Tool {
-    pub name: String,
-    pub version: String,
-}
-
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Provenance {
-    pub state: ProvState,
-    pub tool: Tool,
-    /// SHA-256 of the exact index bytes, computed by PI.
-    pub index_sha256: String,
-    pub produced_by: Option<String>,
-    pub produced_at: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
@@ -139,9 +106,6 @@ pub struct CodeGraphDoc {
     pub symbols: Vec<Symbol>,
     pub edges: Vec<Edge>,
     pub gaps: Vec<Gap>,
-    /// Present only on graphs read from an external index.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub provenance: Option<Provenance>,
 }
 
 fn digest(d: &CodeGraphDoc) -> String {
@@ -153,12 +117,10 @@ fn digest(d: &CodeGraphDoc) -> String {
         &d.edges,
         &d.gaps,
     );
-    // A scanner graph keeps its original digest; provenance is covered when present.
-    let bytes = match &d.provenance {
-        None => serde_json::to_vec(&parts),
-        Some(p) => serde_json::to_vec(&(parts, p)),
-    };
-    format!("{:x}", Sha256::digest(bytes.unwrap_or_default()))
+    format!(
+        "{:x}",
+        Sha256::digest(serde_json::to_vec(&parts).unwrap_or_default())
+    )
 }
 
 /// Everything resolution needs to know about one symbol.
@@ -284,8 +246,8 @@ impl Index {
     }
 }
 
-/// Refuse a foreign contract, too many files, an unsafe path or a repeated path.
-pub fn check_bundle(bundle: &SourceBundle) -> Result<(), LoadError> {
+/// Rebuild the code graph from a source bundle. Deterministic apart from the injected `built_at`.
+pub fn build(bundle: &SourceBundle, built_at: &str) -> Result<CodeGraphDoc, LoadError> {
     if bundle.contract != BUNDLE_CONTRACT {
         return Err(LoadError::Contract(bundle.contract.clone()));
     }
@@ -301,12 +263,6 @@ pub fn check_bundle(bundle: &SourceBundle) -> Result<(), LoadError> {
             return Err(LoadError::DuplicateFile(f.path.clone()));
         }
     }
-    Ok(())
-}
-
-/// Rebuild the code graph from a source bundle. Deterministic apart from the injected `built_at`.
-pub fn build(bundle: &SourceBundle, built_at: &str) -> Result<CodeGraphDoc, LoadError> {
-    check_bundle(bundle)?;
     let mut files: Vec<&SourceFile> = bundle.files.iter().collect();
     files.sort_by(|a, b| a.path.cmp(&b.path));
 
@@ -437,7 +393,6 @@ pub fn build(bundle: &SourceBundle, built_at: &str) -> Result<CodeGraphDoc, Load
         symbols: index.items.into_iter().map(|i| i.symbol).collect(),
         edges: edges.into_iter().collect(),
         gaps,
-        provenance: None,
     };
     doc.digest = digest(&doc);
     Ok(doc)
@@ -512,9 +467,6 @@ pub struct Answer {
     pub current: Option<String>,
     pub matches: Vec<Match>,
     pub gaps: Vec<Gap>,
-    /// Set when the edges came from an external index; `unbound` is never fresh or complete.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub provenance: Option<Provenance>,
     /// True only when the graph is fresh and no gap is known. Edges stay inferred either way.
     pub complete: bool,
 }
@@ -596,10 +548,8 @@ pub fn query(
             }
         })
         .collect();
-    let unbound = matches!(&doc.provenance, Some(p) if p.state == ProvState::Unbound);
     let freshness = match current {
         None => Freshness::Unchecked,
-        Some(_) if unbound => Freshness::Unchecked,
         Some(c) if c == doc.commit => Freshness::Fresh,
         Some(_) => Freshness::Stale,
     };
@@ -613,9 +563,6 @@ pub fn query(
         current: current.filter(|c| *c != doc.commit).map(String::from),
         matches,
         gaps: doc.gaps.clone(),
-        provenance: doc.provenance.clone(),
-        // A SCIP graph carries provenance and never claims completeness: binding the bytes and the
-        // bundle is not evidence of coverage (the export can succeed with warnings the index omits).
-        complete: freshness == Freshness::Fresh && doc.gaps.is_empty() && doc.provenance.is_none(),
+        complete: freshness == Freshness::Fresh && doc.gaps.is_empty(),
     })
 }

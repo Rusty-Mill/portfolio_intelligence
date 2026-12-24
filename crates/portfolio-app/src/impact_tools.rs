@@ -6,7 +6,7 @@
 //! against the reader's grant first (D43): a repository outside it behaves exactly as if it did not
 //! exist, so a hidden repository leaves no count, name or hint. Answers stay advisory and carry the
 //! commit each graph was built from; nothing is ever served as current without being compared (D10).
-use crate::code_graph::{self, CodeGraphDoc, Direction as CodeDirection, ProvState};
+use crate::code_graph::{self, CodeGraphDoc, Direction as CodeDirection};
 use crate::depgraph::{Graph, NodeId};
 use crate::impact_graph::{self, restrict, Direction, Freshness, GraphDoc};
 use portfolio_domain::code::DefKind;
@@ -347,22 +347,13 @@ fn code_layer(
     }
     let truncated = affected.len() > MAX_AFFECTED;
     affected.truncate(MAX_AFFECTED);
-    // Same rules as `code_graph::query`: an unbound graph is never fresh, and a SCIP graph
-    // (any provenance) never claims completeness.
-    let unbound = matches!(&doc.provenance, Some(p) if p.state == ProvState::Unbound);
-    let (freshness, now) = match unbound {
-        true => (Freshness::Unchecked, None),
-        false => freshness_of(&doc.commit, current),
-    };
-    let complete = freshness == Freshness::Fresh
-        && doc.gaps.is_empty()
-        && !truncated
-        && doc.provenance.is_none();
+    let (freshness, now) = freshness_of(&doc.commit, current);
+    let complete = freshness == Freshness::Fresh && doc.gaps.is_empty() && !truncated;
     Layer {
         json: json!({
             "commit": doc.commit, "freshness": freshness, "current": now, "graph_digest": doc.digest,
             "changed_symbols": changed.iter().map(|&i| &doc.symbols[i].path).collect::<Vec<_>>(),
-            "affected": affected, "truncated": truncated, "gaps": doc.gaps, "depth": depth, "provenance": doc.provenance,
+            "affected": affected, "truncated": truncated, "gaps": doc.gaps, "depth": depth,
             "note": "edges are inferred from names; macro expansion and trait dispatch are not followed",
         }),
         complete,
