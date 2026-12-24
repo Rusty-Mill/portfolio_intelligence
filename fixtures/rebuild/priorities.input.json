@@ -1,0 +1,329 @@
+{
+ "assessments": [
+  {
+   "estimates": [
+    [
+     "strategic_value",
+     {
+      "provenance": {
+       "kind": "owner_estimate",
+       "owner": "nano",
+       "recorded_at": "2026-11-30T21:00:00Z"
+      },
+      "state": "known",
+      "value": 80
+     }
+    ],
+    [
+     "reuse",
+     {
+      "provenance": {
+       "analyzer": "maturity/1",
+       "evidence_ids": [
+        "ev-2"
+       ],
+       "kind": "inferred"
+      },
+      "state": "known",
+      "value": 60
+     }
+    ],
+    [
+     "maturity",
+     {
+      "provenance": {
+       "evidence_ids": [
+        "ev-1"
+       ],
+       "kind": "measured"
+      },
+      "state": "known",
+      "value": 40
+     }
+    ],
+    [
+     "remaining_effort",
+     {
+      "reason": "no effort estimate recorded",
+      "state": "unknown"
+     }
+    ],
+    [
+     "technical_risk",
+     {
+      "provenance": {
+       "kind": "owner_estimate",
+       "owner": "nano",
+       "recorded_at": "2026-11-30T21:00:00Z"
+      },
+      "state": "known",
+      "value": 30
+     }
+    ],
+    [
+     "dependencies",
+     {
+      "provenance": {
+       "evidence_ids": [
+        "ev-1"
+       ],
+       "kind": "measured"
+      },
+      "state": "known",
+      "value": 2
+     }
+    ],
+    [
+     "duplication_reduction",
+     {
+      "provenance": {
+       "analyzer": "maturity/1",
+       "evidence_ids": [
+        "ev-2"
+       ],
+       "kind": "inferred"
+      },
+      "state": "known",
+      "value": 50
+     }
+    ],
+    [
+     "opportunity_cost",
+     {
+      "provenance": {
+       "kind": "owner_estimate",
+       "owner": "nano",
+       "recorded_at": "2026-11-30T21:00:00Z"
+      },
+      "state": "known",
+      "value": 20
+     }
+    ],
+    [
+     "owner_preference",
+     {
+      "provenance": {
+       "kind": "owner_estimate",
+       "owner": "nano",
+       "recorded_at": "2026-11-30T21:00:00Z"
+      },
+      "state": "known",
+      "value": 90
+     }
+    ],
+    [
+     "evidence_confidence",
+     {
+      "provenance": {
+       "analyzer": "maturity/1",
+       "evidence_ids": [
+        "ev-2"
+       ],
+       "kind": "inferred"
+      },
+      "state": "known",
+      "value": 70
+     }
+    ]
+   ],
+   "schema_version": 1,
+   "subject": "repo-gh-1"
+  },
+  {
+   "estimates": [
+    [
+     "strategic_value",
+     {
+      "provenance": {
+       "kind": "owner_estimate",
+       "owner": "nano",
+       "recorded_at": "2026-11-30T21:00:00Z"
+      },
+      "state": "known",
+      "value": 80
+     }
+    ],
+    [
+     "reuse",
+     {
+      "provenance": {
+       "analyzer": "maturity/1",
+       "evidence_ids": [
+        "ev-2"
+       ],
+       "kind": "inferred"
+      },
+      "state": "known",
+      "value": 60
+     }
+    ],
+    [
+     "maturity",
+     {
+      "provenance": {
+       "evidence_ids": [
+        "ev-1"
+       ],
+       "kind": "measured"
+      },
+      "state": "known",
+      "value": 40
+     }
+    ],
+    [
+     "remaining_effort",
+     {
+      "reason": "no effort estimate recorded",
+      "state": "unknown"
+     }
+    ],
+    [
+     "technical_risk",
+     {
+      "provenance": {
+       "kind": "owner_estimate",
+       "owner": "nano",
+       "recorded_at": "2026-11-30T21:00:00Z"
+      },
+      "state": "known",
+      "value": 30
+     }
+    ],
+    [
+     "dependencies",
+     {
+      "provenance": {
+       "evidence_ids": [
+        "ev-1"
+       ],
+       "kind": "measured"
+      },
+      "state": "known",
+      "value": 2
+     }
+    ],
+    [
+     "duplication_reduction",
+     {
+      "provenance": {
+       "analyzer": "maturity/1",
+       "evidence_ids": [
+        "ev-2"
+       ],
+       "kind": "inferred"
+      },
+      "state": "known",
+      "value": 50
+     }
+    ],
+    [
+     "opportunity_cost",
+     {
+      "provenance": {
+       "kind": "owner_estimate",
+       "owner": "nano",
+       "recorded_at": "2026-11-30T21:00:00Z"
+      },
+      "state": "known",
+      "value": 20
+     }
+    ],
+    [
+     "owner_preference",
+     {
+      "provenance": {
+       "kind": "owner_estimate",
+       "owner": "nano",
+       "recorded_at": "2026-11-30T21:00:00Z"
+      },
+      "state": "known",
+      "value": 90
+     }
+    ],
+    [
+     "evidence_confidence",
+     {
+      "provenance": {
+       "analyzer": "maturity/1",
+       "evidence_ids": [
+        "ev-2"
+       ],
+       "kind": "inferred"
+      },
+      "state": "known",
+      "value": 70
+     }
+    ]
+   ],
+   "schema_version": 1,
+   "subject": "repo-gh-2"
+  }
+ ],
+ "config": {
+  "dependency_ceiling": 10,
+  "effort_ceiling_days": 60,
+  "schema_version": 1,
+  "weights": [
+   [
+    "strategic_value",
+    10
+   ],
+   [
+    "reuse",
+    10
+   ],
+   [
+    "maturity",
+    10
+   ],
+   [
+    "remaining_effort",
+    10
+   ],
+   [
+    "technical_risk",
+    10
+   ],
+   [
+    "dependencies",
+    10
+   ],
+   [
+    "duplication_reduction",
+    10
+   ],
+   [
+    "opportunity_cost",
+    10
+   ],
+   [
+    "owner_preference",
+    10
+   ],
+   [
+    "evidence_confidence",
+    10
+   ]
+  ]
+ },
+ "contract": "portfolio-priorities-input-v1",
+ "graph": {
+  "prerequisites": {
+   "repo-gh-1": [
+    "repo-gh-2"
+   ]
+  },
+  "resolved": []
+ },
+ "scenarios": [
+  {
+   "action": {
+    "kind": "archive"
+   },
+   "id": "s1",
+   "overrides": [],
+   "subject": "repo-gh-1"
+  }
+ ],
+ "stale_subjects": []
+}
