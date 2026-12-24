@@ -114,7 +114,7 @@ fn edges(d: &CodeGraphDoc) -> Vec<(String, String, Resolution, RefKindStr)> {
 type RefKindStr = String;
 
 #[test]
-fn case1_a_matching_record_attests_and_the_answer_is_fresh_and_complete() {
+fn case1_a_matching_record_attests_and_the_answer_is_fresh_but_never_complete() {
     let (b, i) = (b1(), i1());
     let d = built(&b, &i, &record("c1", &i, &b)).unwrap();
     assert_eq!(d.provenance.as_ref().unwrap().state, ProvState::Attested);
@@ -131,7 +131,8 @@ fn case1_a_matching_record_attests_and_the_answer_is_fresh_and_complete() {
     assert!(d.gaps.is_empty());
     d.verify().unwrap();
     let a = query(&d, "b::b", Direction::Callers, Some("c1")).unwrap();
-    assert_eq!((a.freshness, a.complete), (Freshness::Fresh, true));
+    // Binding the bytes and the bundle says which index this is, not that it covered everything.
+    assert_eq!((a.freshness, a.complete), (Freshness::Fresh, false));
     assert_eq!(a.provenance.unwrap().state, ProvState::Attested);
     assert_eq!(a.matches[0].related[0].path, "x::a::a");
 }
@@ -177,6 +178,12 @@ fn case4_6_any_other_binding_mismatch_refuses() {
     );
     assert_eq!(with(&|r| r.contract = "x".into()), m("contract"));
     assert_eq!(with(&|r| r.tool.name = "other".into()), m("tool name"));
+    assert_eq!(
+        with(&|r| r.tool.version = "1.93.0".into()),
+        m("tool version")
+    );
+    assert_eq!(with(&|r| r.tool.version = String::new()), m("tool version"));
+    assert_eq!(with(&|r| r.tool.version = "1.9".into()), m("tool version"));
     // An edited index no longer matches the record that names its bytes.
     let mut edited = i.clone();
     edited.extend(int(99, 1));

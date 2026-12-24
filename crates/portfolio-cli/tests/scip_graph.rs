@@ -75,7 +75,7 @@ fn record(d: &Path, bundle: &Path, index: &Path, digest_override: Option<&str>) 
 }
 
 #[test]
-fn an_attested_build_is_complete_and_callers_answers_fresh() {
+fn an_attested_build_is_exit_2_never_complete_and_callers_answers_fresh() {
     let d = tmp("ok");
     let (bundle, index) = fixture(&d);
     let rec = record(&d, &bundle, &index, None);
@@ -92,7 +92,7 @@ fn an_attested_build_is_complete_and_callers_answers_fresh() {
     ]);
     assert_eq!(
         r.status.code(),
-        Some(0),
+        Some(2),
         "{}",
         String::from_utf8_lossy(&r.stderr)
     );
@@ -102,9 +102,12 @@ fn an_attested_build_is_complete_and_callers_answers_fresh() {
         (Some("attested"), Some(1))
     );
     let a = run(&["callers", p(&graph), "b::b", "--current", "c1"]);
-    assert_eq!(a.status.code(), Some(0));
+    assert_eq!(a.status.code(), Some(2));
     let ans: Value = serde_json::from_slice(&a.stdout).unwrap();
-    assert_eq!(ans["freshness"], "fresh");
+    assert_eq!(
+        (ans["freshness"].as_str(), ans["complete"].as_bool()),
+        (Some("fresh"), Some(false))
+    );
     assert_eq!(ans["provenance"]["state"], "attested");
     assert_eq!(ans["matches"][0]["related"][0]["resolution"], "indexed");
 }

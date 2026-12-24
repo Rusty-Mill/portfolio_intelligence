@@ -187,7 +187,7 @@ pub fn scip_graph_build_command(
     args: &[String],
     now: String,
 ) -> Result<(Value, Vec<u8>, bool, Vec<std::path::PathBuf>)> {
-    use portfolio_app::code_graph::{ProvState, SourceBundle};
+    use portfolio_app::code_graph::SourceBundle;
     use portfolio_app::scip_graph::{build, Binding, Record};
     let unbound = args.iter().any(|a| a == "--allow-unbound");
     let rest: Vec<String> = args[3..]
@@ -230,8 +230,10 @@ pub fn scip_graph_build_command(
         "symbols": doc.symbols.len(),
         "edges": doc.edges.len(),
         "gaps": doc.gaps.len(),
+        "completeness": "not claimed: no coverage receipt for the index",
     });
-    let complete = state == Some(ProvState::Attested) && doc.gaps.is_empty();
+    // A SCIP graph is never complete: bindings prove which bytes, not that the export covered everything.
+    let complete = false;
     Ok((report, serde_json::to_vec_pretty(&doc)?, complete, inputs))
 }
 

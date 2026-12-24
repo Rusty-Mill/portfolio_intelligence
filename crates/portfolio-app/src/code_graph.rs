@@ -614,6 +614,8 @@ pub fn query(
         matches,
         gaps: doc.gaps.clone(),
         provenance: doc.provenance.clone(),
-        complete: freshness == Freshness::Fresh && doc.gaps.is_empty(),
+        // A SCIP graph carries provenance and never claims completeness: binding the bytes and the
+        // bundle is not evidence of coverage (the export can succeed with warnings the index omits).
+        complete: freshness == Freshness::Fresh && doc.gaps.is_empty() && doc.provenance.is_none(),
     })
 }

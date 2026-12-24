@@ -1,5 +1,5 @@
 //! #1719 slice 3: the read-only agent tools over both graph layers, with the reader's grant applied.
-use portfolio_app::code_graph::{self, SourceBundle};
+use portfolio_app::code_graph::{self, ProvState, Provenance, SourceBundle, Tool};
 use portfolio_app::impact_graph::{self, Bundle, BundleFile, BundleRepo};
 use portfolio_app::impact_tools::*;
 use serde_json::{json, Value};
@@ -455,4 +455,36 @@ fn schemas_advertise_what_the_parser_enforces() {
         &l,
         &all,
     );
+}
+
+#[test]
+fn change_impact_never_calls_a_scip_graph_complete_and_an_unbound_one_is_never_fresh() {
+    let with = |state| {
+        let mut l = loaded();
+        l.code[0].provenance = Some(Provenance {
+            state,
+            tool: Tool {
+                name: "rust-analyzer".into(),
+                version: "1.99.1".into(),
+            },
+            index_sha256: "x".into(),
+            produced_by: None,
+            produced_at: None,
+        });
+        l.code[0].digest = l.code[0].compute_digest();
+        ok(
+            "change_impact",
+            json!({"repository_id": "mini", "paths": ["crates/mini-core/src/util.rs"], "current": cur()}),
+            &l,
+            &all,
+        )
+    };
+    let unbound = with(ProvState::Unbound);
+    assert_eq!(unbound["code"]["freshness"], "unchecked");
+    assert_eq!(unbound["code"]["provenance"]["state"], "unbound");
+    assert_eq!(unbound["complete"], false);
+    let attested = with(ProvState::Attested);
+    assert_eq!(attested["code"]["freshness"], "fresh");
+    assert_eq!(attested["code"]["provenance"]["state"], "attested");
+    assert_eq!(attested["complete"], false);
 }

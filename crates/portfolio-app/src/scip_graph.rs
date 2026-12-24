@@ -239,6 +239,12 @@ pub enum Binding<'a> {
     Unbound,
 }
 
+/// The record's version must equal the index's, or be its leading word (`1.99.1` for
+/// `1.99.1 (58cf8f9c 2026-10-13)`). An empty record version matches nothing.
+fn version_matches(record: &str, index: &str) -> bool {
+    !record.is_empty() && index.split_whitespace().next() == Some(record)
+}
+
 fn provenance(
     bundle: &SourceBundle,
     idx: &scip::Index,
@@ -269,6 +275,10 @@ fn provenance(
         (r.index_sha256 == index_sha256, "index_sha256"),
         (r.bundle_digest == bundle_digest(bundle), "bundle_digest"),
         (r.tool.name == idx.tool_name, "tool name"),
+        (
+            version_matches(&r.tool.version, &idx.tool_version),
+            "tool version",
+        ),
     ];
     if let Some((_, what)) = checks.iter().find(|(ok, _)| !ok) {
         return Err(ScipGraphError::Mismatch(what));
