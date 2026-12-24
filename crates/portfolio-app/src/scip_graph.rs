@@ -239,10 +239,10 @@ pub enum Binding<'a> {
     Unbound,
 }
 
-/// The record's version must equal the index's, or be its leading word (`1.99.1` for
+/// The record's version must equal the index's in full, or be its leading word (`1.99.1` for
 /// `1.99.1 (58cf8f9c 2026-10-13)`). An empty record version matches nothing.
 fn version_matches(record: &str, index: &str) -> bool {
-    !record.is_empty() && index.split_whitespace().next() == Some(record)
+    !record.is_empty() && (record == index || index.split_whitespace().next() == Some(record))
 }
 
 fn provenance(

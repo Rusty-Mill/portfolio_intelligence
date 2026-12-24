@@ -184,6 +184,21 @@ fn case4_6_any_other_binding_mismatch_refuses() {
     );
     assert_eq!(with(&|r| r.tool.version = String::new()), m("tool version"));
     assert_eq!(with(&|r| r.tool.version = "1.9".into()), m("tool version"));
+    // A real index names its version in full; the record may give it in full or as its first word.
+    let full = "1.99.1 (58cf8f9c 2026-10-13)";
+    let meta = bytes(
+        2,
+        &[bytes(1, b"rust-analyzer"), bytes(2, full.as_bytes())].concat(),
+    );
+    let long = bytes(1, &meta);
+    let attest = |v: &str| {
+        let mut r = record("c1", &long, &b);
+        r.tool.version = v.into();
+        build(&b, &long, &Binding::Record(&r), AT)
+    };
+    assert!(attest(full).is_ok(), "exact full version");
+    assert!(attest("1.99.1").is_ok(), "leading word");
+    assert_eq!(attest("1.99.1 (other)"), m("tool version"));
     // An edited index no longer matches the record that names its bytes.
     let mut edited = i.clone();
     edited.extend(int(99, 1));
