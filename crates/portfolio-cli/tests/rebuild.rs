@@ -36,6 +36,16 @@ fn s(p: &Path) -> &str {
     p.to_str().unwrap()
 }
 
+/// Blessing rewrites the goldens, so it needs the exact value `1` and is refused under CI.
+fn blessing() -> bool {
+    let on = std::env::var("REBUILD_BLESS").is_ok_and(|v| v == "1");
+    assert!(
+        !(on && std::env::var_os("CI").is_some()),
+        "REBUILD_BLESS is refused when CI is set"
+    );
+    on
+}
+
 /// Build twice into separate files and compare with the golden.
 fn check(name: &str, build: impl Fn(&Path)) {
     let d = tmp(name);
@@ -45,7 +55,7 @@ fn check(name: &str, build: impl Fn(&Path)) {
     let (first, second) = (std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
     assert_eq!(first, second, "{name}: two builds from one input differ");
     let golden = root().join(format!("fixtures/rebuild/{name}.golden.json"));
-    if std::env::var_os("REBUILD_BLESS").is_some() {
+    if blessing() {
         std::fs::write(&golden, &first).unwrap();
     }
     let want = std::fs::read(&golden).expect("golden missing: run with REBUILD_BLESS=1");
