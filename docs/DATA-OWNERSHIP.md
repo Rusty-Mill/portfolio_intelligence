@@ -54,7 +54,7 @@ Status (D161-D172): slices 1 and 2 are built on fixtures, and the live read is b
 
 1. `ProjectDirectory` port in the app crate (read-only, no copy kept as authority). A fixture implementation serves tests only until a live transport is approved (Q-B). Add `unassigned` to registry and workbench views.
 2. Registry build takes the repo list from the port; sync keeps evidence only.
-3. Evidence refs for D and card numbers on proposals (read-only citation).
+3. Evidence refs for D and card numbers on proposals (read-only citation). Built as a library only (`portfolio-app` `citations`, D176): an operator file maps proposal ids to `{kind, number}` refs, optional saved lookup exports mark each `resolved` or `unresolved`, refs for proposals outside the grant are cut (D43), no text is stored. A `citations` section of the workbench bundle waits for Nano's answer (Q1053).
 4. A rebuild-equals-fixture test over all derived sets. Built for the impact graph, code graph, code bundle, continuity, registry projections (entities, relationships), the priorities report and the workbench bundle (`crates/portfolio-cli/tests/rebuild.rs`, goldens in `fixtures/rebuild/`). Each build runs in its own process, so hash-order dependence fails the test; no covered path reads the wall clock.
 
 ## 6. Questions for Nano

@@ -6,6 +6,7 @@ pub mod capability_evidence;
 pub mod capability_query;
 pub mod capability_view;
 pub mod cargo;
+pub mod citations;
 pub mod city_view;
 pub mod code_graph;
 pub mod content;
