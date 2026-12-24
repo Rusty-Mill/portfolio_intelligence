@@ -1,0 +1,23 @@
+{
+  "contract": "portfolio-source-bundle-v1",
+  "repository_id": "mini",
+  "commit": "c1",
+  "files": [
+    {
+      "path": "crates/mini-cli/src/main.rs",
+      "text": "use mini_core::shapes::*;\nuse mini_core::util::inner;\nuse mini_core::{describe, total_area};\n\nfn main() {\n    let shapes = vec![Shape::new(3, 2.0)];\n    println!(\"{} {}\", total_area(&shapes), describe());\n    println!(\"{}\", area_of(&shapes[0]));\n    println!(\"{}\", inner::round(1.5));\n    let mut v = Vec::new();\n    v.push(1);\n}\n"
+    },
+    {
+      "path": "crates/mini-core/src/lib.rs",
+      "text": "//! Fixture crate for the code graph scanner. Text such as fn ghost() in comments is not code.\npub mod shapes;\npub mod util;\n\npub use shapes::Shape;\n\n/// Total area of all shapes.\npub fn total_area(shapes: &[Shape]) -> f64 {\n    shapes.iter().map(|s| s.area()).sum::<f64>() + util::round(0.0)\n}\n\npub fn describe() -> String {\n    let note = \"Shape::new(1.0) inside a string is not a call\";\n    format!(\"{note} {}\", util::label())\n}\n"
+    },
+    {
+      "path": "crates/mini-core/src/shapes.rs",
+      "text": "use crate::util::{self, round};\nuse std::fmt;\n\npub trait Area {\n    fn area(&self) -> f64;\n}\n\n#[derive(Debug)]\npub struct Shape {\n    pub sides: u32,\n    pub size: f64,\n}\n\nimpl Shape {\n    pub fn new(sides: u32, size: f64) -> Self {\n        Self::checked(Shape { sides, size })\n    }\n    fn checked(s: Shape) -> Self {\n        let _ = util::label();\n        s\n    }\n}\n\nimpl Area for Shape {\n    fn area(&self) -> f64 {\n        round(self.size * self.size)\n    }\n}\n\nimpl fmt::Display for Shape {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        write!(f, \"{}-gon\", self.sides)\n    }\n}\n\npub fn area_of(s: &Shape) -> f64 {\n    s.area()\n}\n"
+    },
+    {
+      "path": "crates/mini-core/src/util.rs",
+      "text": "pub fn round(x: f64) -> f64 {\n    (x * 100.0).round() / 100.0\n}\n\npub fn label() -> String {\n    \"label\".into()\n}\n\npub mod inner {\n    /// Same name as the outer `round`, on purpose: ambiguous when called bare from elsewhere.\n    pub fn round(x: f64) -> f64 {\n        x.floor()\n    }\n}\n"
+    }
+  ]
+}

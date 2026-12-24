@@ -1,0 +1,116 @@
+{
+  "analyzer": "resumption-context/1",
+  "as_of": "2026-11-30T00:00:00Z",
+  "dormancy": "dormant_with_open_intent",
+  "fields": {
+    "blockers": {
+      "items": [
+        {
+          "basis": "observed",
+          "sources": [
+            {
+              "family": "memory",
+              "locator": "mem-7"
+            }
+          ],
+          "stale": true,
+          "text": "Waiting on export format decision"
+        }
+      ],
+      "state": "known"
+    },
+    "completed": {
+      "state": "no_evidence"
+    },
+    "decisions": {
+      "state": "no_evidence"
+    },
+    "dependencies": {
+      "state": "no_evidence"
+    },
+    "goals": {
+      "state": "no_evidence"
+    },
+    "implementation_status": {
+      "state": "no_evidence"
+    },
+    "last_meaningful_activity": {
+      "items": [
+        {
+          "basis": "observed",
+          "sources": [
+            {
+              "family": "activity",
+              "locator": "pr-12"
+            }
+          ],
+          "stale": true,
+          "text": "Merged parser PR"
+        }
+      ],
+      "state": "known"
+    },
+    "next_action": {
+      "items": [
+        {
+          "basis": "planned",
+          "sources": [
+            {
+              "family": "memory",
+              "locator": "mem-8"
+            },
+            {
+              "family": "board",
+              "locator": "#1033"
+            }
+          ],
+          "stale": false,
+          "text": "Choose export formats"
+        }
+      ],
+      "state": "known"
+    },
+    "purpose": {
+      "items": [
+        {
+          "basis": "observed",
+          "sources": [
+            {
+              "family": "registry",
+              "locator": "claim-1"
+            }
+          ],
+          "stale": true,
+          "text": "Import external knowledge as evidence"
+        }
+      ],
+      "state": "known"
+    },
+    "unfinished": {
+      "items": [
+        {
+          "basis": "planned",
+          "sources": [
+            {
+              "family": "board",
+              "locator": "#1033"
+            }
+          ],
+          "stale": false,
+          "text": "Persistent knowledge store"
+        }
+      ],
+      "state": "known"
+    }
+  },
+  "last_push": "2026-10-20T00:00:00Z",
+  "name": "Atlas",
+  "project_id": "proj-dormant",
+  "sources": {
+    "activity": "available",
+    "board": "available",
+    "knowledge": "available",
+    "memory": "available",
+    "registry": "available"
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "analyzer": "resumption-context/1",
+  "as_of": "2026-11-30T00:00:00Z",
+  "dormancy": "unknown",
+  "fields": {
+    "blockers": {
+      "sources": [
+        "memory",
+        "board"
+      ],
+      "state": "source_unavailable"
+    },
+    "completed": {
+      "sources": [
+        "memory",
+        "board"
+      ],
+      "state": "source_unavailable"
+    },
+    "decisions": {
+      "sources": [
+        "memory",
+        "board"
+      ],
+      "state": "source_unavailable"
+    },
+    "dependencies": {
+      "sources": [
+        "memory",
+        "board"
+      ],
+      "state": "source_unavailable"
+    },
+    "goals": {
+      "sources": [
+        "memory",
+        "board"
+      ],
+      "state": "source_unavailable"
+    },
+    "implementation_status": {
+      "sources": [
+        "memory",
+        "board"
+      ],
+      "state": "source_unavailable"
+    },
+    "last_meaningful_activity": {
+      "sources": [
+        "memory",
+        "board"
+      ],
+      "state": "source_unavailable"
+    },
+    "next_action": {
+      "sources": [
+        "memory",
+        "board"
+      ],
+      "state": "source_unavailable"
+    },
+    "purpose": {
+      "items": [
+        {
+          "basis": "observed",
+          "sources": [
+            {
+              "family": "registry",
+              "locator": "claim-3"
+            }
+          ],
+          "stale": false,
+          "text": "Track capabilities"
+        }
+      ],
+      "state": "known"
+    },
+    "unfinished": {
+      "sources": [
+        "memory",
+        "board"
+      ],
+      "state": "source_unavailable"
+    }
+  },
+  "last_push": null,
+  "name": "Cairn",
+  "project_id": "proj-down",
+  "sources": {
+    "activity": "available",
+    "board": "unavailable",
+    "knowledge": "available",
+    "memory": "unavailable",
+    "registry": "available"
+  }
+}

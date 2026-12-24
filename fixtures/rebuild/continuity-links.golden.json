@@ -1,0 +1,106 @@
+{
+  "analyzer": "resumption-context/1",
+  "as_of": "2026-11-30T00:00:00Z",
+  "dormancy": "unknown",
+  "fields": {
+    "blockers": {
+      "state": "no_evidence"
+    },
+    "completed": {
+      "state": "no_evidence"
+    },
+    "decisions": {
+      "state": "no_evidence"
+    },
+    "dependencies": {
+      "items": [
+        {
+          "basis": "observed",
+          "sources": [
+            {
+              "family": "board",
+              "locator": "board:card:1037"
+            }
+          ],
+          "stale": false,
+          "text": "card #1037 depends on card #1035"
+        },
+        {
+          "basis": "observed",
+          "sources": [
+            {
+              "family": "board",
+              "locator": "board:card:1037"
+            }
+          ],
+          "stale": false,
+          "text": "card #1037 depends on card #1036: Knowledge candidates"
+        },
+        {
+          "basis": "observed",
+          "sources": [
+            {
+              "family": "registry",
+              "locator": "claim-9"
+            }
+          ],
+          "stale": false,
+          "text": "depends_on proj-core label (proj-core)"
+        },
+        {
+          "basis": "inferred",
+          "sources": [
+            {
+              "family": "activity",
+              "locator": "github:repository:7"
+            }
+          ],
+          "stale": false,
+          "standing": "uncertain",
+          "text": "possibly repository 7 (unverified name match; shared_repository; multiple_repositories)"
+        },
+        {
+          "basis": "inferred",
+          "sources": [
+            {
+              "family": "activity",
+              "locator": "github:repository:9"
+            }
+          ],
+          "stale": false,
+          "standing": "uncertain",
+          "text": "possibly repository 9 (unverified name match; fork; multiple_repositories)"
+        }
+      ],
+      "state": "known"
+    },
+    "goals": {
+      "state": "no_evidence"
+    },
+    "implementation_status": {
+      "state": "no_evidence"
+    },
+    "last_meaningful_activity": {
+      "state": "no_evidence"
+    },
+    "next_action": {
+      "state": "no_evidence"
+    },
+    "purpose": {
+      "state": "no_evidence"
+    },
+    "unfinished": {
+      "state": "no_evidence"
+    }
+  },
+  "last_push": null,
+  "name": "Atlas",
+  "project_id": "proj-atlas",
+  "sources": {
+    "activity": "available",
+    "board": "available",
+    "knowledge": "available",
+    "memory": "available",
+    "registry": "available"
+  }
+}
