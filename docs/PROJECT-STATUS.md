@@ -371,3 +371,7 @@ Approved with slice 2 (D149). Adds the [impact tools contract](../contracts/v1/I
 ## #1742 — live bundle to agent query runbook — December 18, 2026
 
 Docs only. [LIVE-BUNDLE-RUNBOOK.md](LIVE-BUNDLE-RUNBOOK.md) confirms `impact-serve` is the existing impact MCP, gives the `code-bundle-live` → `code-graph-build` → `impact-serve` steps and maps the card's acceptance to merged tests. Nothing here authorizes a run: the only live approval is D160 (one Nano-run, bounded). Cohort, further runs, Q49, the Cargo producer and #1743 stay with the owner.
+
+## #1743 SCIP reader, decoder only — December 24, 2026
+
+Decoder slice only. Q1051 answered yes for this slice (D180, global D1270); D1219 chose a v2 graph, which stays unapproved. Adds `portfolio_domain::scip`, a std-only protobuf decoder with caps and fail-closed refusals (negative, inverted or above-`i32::MAX` ranges, bad paths, truncated input). Nothing calls it yet: no graph builder, no command, no contract change, no dependency, no live use; the scanner is unchanged. The graph builder, `scip-graph-build` and `scip-bundle-digest`, with the provenance, tool-version and edge-budget fixes from review, are parked on branch `claude/scip-graph-v2-held` until a v2 graph contract is approved. Tested on hand-built indexes only; the real index in `docs/SCIP-SPIKE-RESULT.md` was not read. Card #1743 not moved.

@@ -34,6 +34,8 @@ States, shown in the graph, every answer and the exit code:
 
 - **`attested`**: record present and all three bindings match. Edges are labelled as produced by the named external indexer, per the operator's attestation. Only this state can be `fresh` or `complete`.
 - **`unbound`**: no record, or `scip-graph-build` run with `--allow-unbound` (the default is to refuse, exit 1, nothing written). Edges are written, marked unverified, never `fresh` or `complete`, always exit 2.
+
+**Amended in the PR 140 review (no coverage receipt):** no SCIP graph is `complete`, attested or not, in any answer, and `scip-graph-build` always exits 2. Bindings say which index it is, not that the export covered everything (SCIP-SPIKE-RESULT.md: exports exit 0 with warnings the index omits). Where this section or the fixture cases below say an attested graph is `complete`, read `fresh` only. The record's tool `version` must also match the index's (equal, or its first word).
 - Any binding mismatch is exit 1 with nothing written, never downgraded to `unbound`.
 
 Residual, stated plainly: the record is still the operator's claim. PI proves the index, record and bundle belong together, not that the indexer ran on that checkout; a forged record whose digests match the files passes as `attested`, which is why the label says attested and the same trust as `code-bundle`'s commit applies. Also, the bundle holds `.rs` files only, so `Cargo.toml`, `Cargo.lock`, features and toolchain, which also steer resolution, are not covered by `bundle_digest`. A later contract may add a manifest digest; it is not proposed here.
@@ -67,7 +69,8 @@ Code: a decoder of about a few hundred lines plus the mapping, in the size class
 2. **Spike gate.** May the operator produce one index of this repository with rust-analyzer (an operator action on their machine; PI and agents run nothing) so the fixture can be inspected before any code is approved? Recommended: yes, it settles section 2's unknowns, which decide whether attribution works at all. The alternative is to approve code on assumptions.
    **Answered 2026-12-18: yes**, one operator-run index only (D1190, index D175).
 3. **Contract.** Additive `resolution` value in v1, or a v2 graph (D21)? Recommended: decide after the spike shows what the index really carries.
-   **Answered 2026-12-18: not decided; decide after the spike** (D1190, index D175). Still open.
+   **Answered 2026-12-18: not decided; decide after the spike** (D1190, index D175).
+   **Answered 2026-12-22: v2** (`portfolio-code-graph-v2` with typed provenance; Nano, "v2"; D1219, index D179). Contract version only; no code approved (Q1051).
 4. **Tool allow-list.** rust-analyzer only, or any indexer that emits SCIP? Recommended: rust-analyzer only, by name and version.
    **Answered 2026-12-18: rust-analyzer only, by name and version** (D1190, index D175).
 
@@ -90,3 +93,5 @@ The operator runs these on their own machine; PI and agents run nothing. Indexin
 5. Share `index.scip`, `bundle.json`, the version line and the hash, and say how the index was produced. The provenance record is written by hand for the spike, since no code builds it yet.
 
 The reader then inspects the real file offline, with no network, and the write-up lists what it found against section 2's unknowns.
+
+Spike result: [SCIP-SPIKE-RESULT.md](SCIP-SPIKE-RESULT.md).
