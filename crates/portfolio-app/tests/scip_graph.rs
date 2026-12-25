@@ -353,7 +353,7 @@ fn the_innermost_enclosing_definition_is_the_caller_and_imports_are_uses() {
 }
 
 #[test]
-fn symbols_defined_in_several_documents_get_an_edge_to_each() {
+fn a_reference_with_a_copy_in_its_own_file_gets_one_edge() {
     let b = b1();
     let shared = sym("crate/");
     let a = doc(
@@ -372,7 +372,7 @@ fn symbols_defined_in_several_documents_get_an_edge_to_each() {
             .iter()
             .filter(|e| d.symbols[e.to as usize].path == "x")
             .count(),
-        2
+        1
     );
 }
 
@@ -411,5 +411,41 @@ fn a_files_own_module_definition_is_not_listed_twice() {
             Resolution::Indexed,
             "Use".into()
         )]
+    );
+}
+
+#[test]
+fn a_symbol_defined_in_several_files_resolves_to_the_referring_files_own_copy() {
+    // `h` is defined in both a.rs and b.rs; c.rs has no copy.
+    let mut b = b1();
+    b.files.push(SourceFile {
+        path: "crates/x/src/c.rs".into(),
+        text: "fn c() { h(); }\n".into(),
+    });
+    let def = |line: u64| occ(&sym("h/h()."), 1, &[line, 3, 4], Some(&[line, 0, line, 10]));
+    let call = |line: u64| occ(&sym("h/h()."), 0, &[line, 9, 10], None);
+    let i = index(
+        "rust-analyzer",
+        &[
+            doc(A, None, &[def(0), call(1)]),
+            doc(B, None, &[def(0)]),
+            doc("crates/x/src/c.rs", None, &[call(0)]),
+        ],
+    );
+    let d = built(&b, &i, &record("c1", &i, &b)).unwrap();
+    let mut to: Vec<(String, String)> = d
+        .edges
+        .iter()
+        .map(|e| (e.file.clone(), d.symbols[e.to as usize].file.clone()))
+        .collect();
+    to.sort();
+    let c = "crates/x/src/c.rs";
+    assert_eq!(
+        to,
+        vec![
+            (A.into(), A.into()),
+            (c.into(), A.into()),
+            (c.into(), B.into())
+        ]
     );
 }

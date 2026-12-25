@@ -450,6 +450,15 @@ pub fn build(
                 Some(&i) => (i, Resolution::Indexed),
                 None => (module, Resolution::IndexedModule),
             };
+            // A symbol defined in several files (a crate root shared with its tests, a helper
+            // each test file repeats) resolves to the copy in the referring file when there
+            // is one; only a reference from a file with no copy keeps an edge to each.
+            let local: Vec<usize> = targets
+                .iter()
+                .copied()
+                .filter(|&t| items[t].symbol.file == d.path)
+                .collect();
+            let targets = if local.is_empty() { targets } else { &local };
             for &to in targets {
                 edges.insert(Edge {
                     from: pos[from],
